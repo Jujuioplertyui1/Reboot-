@@ -2,6 +2,8 @@
 """
 Procedural placeholder art for REBOOT: Last Class Standing.
 
+GUI masks (dialogue box, buttons, menus) live in tools/make_ui.py.
+
 Every image in game/images and the custom GUI pieces are generated here so the
 project runs out of the box. Swap any PNG for real art later - just keep the
 same file name and size.
@@ -23,11 +25,12 @@ FONT_TITLE = os.path.join(GAME, "fonts", "Anton-Regular.ttf")
 W, H = 1280, 720
 SS = 2  # supersampling factor for smooth edges
 
-PINK = (255, 31, 107)
-PINK_DK = (120, 8, 48)
-CYAN = (40, 230, 255)
-INK = (11, 11, 15)
-WHITE = (245, 245, 245)
+# Mirrors game/theme.rpy (PINK #ff2e93, INK #0e0b12, CYAN #2ee6e6, PAPER #f3eee4).
+PINK = (255, 46, 147)
+PINK_DK = (122, 12, 70)
+CYAN = (46, 230, 230)
+INK = (14, 11, 18)
+WHITE = (243, 238, 228)
 
 random.seed(7)
 
@@ -473,32 +476,6 @@ def proctor(mood):
     out(f"images/proctor/{mood}.png", sprite)
 
 
-# ---------------------------------------------------------------------------
-# GUI pieces (dialogue box + name tag)
-# ---------------------------------------------------------------------------
-
-def gui_textbox():
-    w, h = 1280, 185
-    im, d = canvas(w, h)
-    # slanted dark slab
-    d.polygon(S(0, 22, w, 4, w, h, 0, h), fill=(8, 8, 12, 225))
-    # pink edge
-    d.polygon(S(0, 16, w, -2, w, 4, 0, 22), fill=PINK + (255,))
-    # caution stripes bottom-right
-    for x in range(w - 320, w + 40, 28):
-        d.polygon(S(x, h - 10, x + 14, h - 10, x + 4, h, x - 10, h), fill=PINK + (200,))
-    sl = down(im)
-    out("gui/textbox.png", sl)
-
-
-def gui_namebox():
-    w, h = 300, 46
-    im, d = canvas(w, h)
-    d.polygon(S(16, 0, w, 0, w - 16, h, 0, h), fill=PINK + (255,))
-    d.polygon(S(0, h - 6, w - 16, h - 6, w - 18, h, 0, h), fill=(255, 255, 255, 255))
-    out("gui/namebox.png", down(im))
-
-
 def main():
     mm_bg()
     mm_stripes()
@@ -516,11 +493,8 @@ def main():
     silhouette("noa", hair_bob, extra_headphones, body=(20, 24, 34))
     for mood in ("normal", "laugh", "angry"):
         proctor(mood)
-    gui_textbox()
-    gui_namebox()
     mm_button_hover()
     fx_masks()
-    gui_bars()
 
 
 def mm_button_hover():
@@ -544,64 +518,6 @@ def fx_masks():
     Image.fromarray((lid * 255).astype(np.uint8), "L").save(os.path.join(GAME, "images/fx/eyelid.png"))
     print("wrote images/fx/wipe_diag.png, images/fx/eyelid.png")
 
-
-def _bar(w, h, color, edge=None):
-    im = Image.new("RGBA", (w, h), color)
-    if edge:
-        d = ImageDraw.Draw(im)
-        d.rectangle([0, 0, w - 1, h - 1], outline=edge)
-    return im
-
-
-def gui_bars():
-    """Bars, sliders, scrollbars and toggles (the distro Ren'Py ships none)."""
-    idle_bg = (40, 40, 48, 255)
-    hover_bg = (70, 20, 40, 255)
-    pink = PINK + (255,)
-    pink_hi = (255, 120, 166, 255)
-    for prefix, bar, slider, scroll in (("gui", 25, 25, 12), ("gui/phone", 36, 36, 18)):
-        out(f"{prefix}/bar/left.png", _bar(bar * 4, bar, pink))
-        out(f"{prefix}/bar/right.png", _bar(bar * 4, bar, idle_bg))
-        out(f"{prefix}/bar/top.png", _bar(bar, bar * 4, idle_bg))
-        out(f"{prefix}/bar/bottom.png", _bar(bar, bar * 4, pink))
-        for state, bg, th in (("idle", idle_bg, pink), ("hover", hover_bg, pink_hi)):
-            out(f"{prefix}/slider/horizontal_{state}_bar.png", _bar(slider * 4, slider, bg, pink))
-            out(f"{prefix}/slider/vertical_{state}_bar.png", _bar(slider, slider * 4, bg, pink))
-            # slanted thumb
-            t, dt = canvas(slider, slider)
-            dt.polygon(S(slider * 0.3, 0, slider, 0, slider * 0.7, slider, 0, slider), fill=th)
-            out(f"{prefix}/slider/horizontal_{state}_thumb.png", down(t))
-            out(f"{prefix}/slider/vertical_{state}_thumb.png", _bar(slider, slider, th))
-            out(f"{prefix}/scrollbar/horizontal_{state}_bar.png", _bar(scroll * 4, scroll, bg))
-            out(f"{prefix}/scrollbar/vertical_{state}_bar.png", _bar(scroll, scroll * 4, bg))
-            out(f"{prefix}/scrollbar/horizontal_{state}_thumb.png", _bar(scroll * 4, scroll, th))
-            out(f"{prefix}/scrollbar/vertical_{state}_thumb.png", _bar(scroll, scroll * 4, th))
-        # radio / check markers: pink slanted tick on the left of the button
-        for kind in ("check", "radio"):
-            off = Image.new("RGBA", (6 if prefix == "gui" else 8, 32), (0, 0, 0, 0))
-            on = Image.new("RGBA", off.size, pink)
-            out(f"{prefix}/button/{kind}_foreground.png", off)
-            out(f"{prefix}/button/{kind}_selected_foreground.png", on)
-        # generic + save-slot button backgrounds
-        blank = Image.new("RGBA", (40, 40), (0, 0, 0, 0))
-        hov = Image.new("RGBA", (40, 40), (255, 31, 107, 60))
-        ImageDraw.Draw(hov).rectangle([0, 0, 5, 39], fill=pink)
-        out(f"{prefix}/button/background.png", blank)
-        out(f"{prefix}/button/idle_background.png", blank)
-        out(f"{prefix}/button/hover_background.png", hov)
-        slot = Image.new("RGBA", (40, 40), (14, 14, 18, 220))
-        ImageDraw.Draw(slot).rectangle([0, 0, 39, 3], fill=pink)
-        slot_h = Image.new("RGBA", (40, 40), (60, 10, 30, 230))
-        ImageDraw.Draw(slot_h).rectangle([0, 0, 39, 39], outline=pink, width=3)
-        out(f"{prefix}/button/slot_background.png", slot)
-        out(f"{prefix}/button/slot_idle_background.png", slot)
-        out(f"{prefix}/button/slot_hover_background.png", slot_h)
-    # confirm frame
-    cf, d = canvas(120, 120)
-    d.rectangle(S(0, 0, 120, 120), fill=(8, 8, 12, 240))
-    d.rectangle(S(0, 0, 120, 6), fill=pink)
-    d.rectangle(S(0, 114, 120, 120), fill=pink)
-    out("gui/confirm_frame.png", down(cf))
 
 
 if __name__ == "__main__":

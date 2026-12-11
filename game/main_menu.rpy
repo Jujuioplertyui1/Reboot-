@@ -90,12 +90,17 @@ transform mm_item_in(delay):
     pause delay
     easeout 0.28 alpha 1.0 xoffset 0
 
-## Applied to the inside of each button: nudges left while hovered.
+## Applied to each button: nudges left, tilts and flashes while hovered.
 transform mm_item_hover:
+    matrixanchor (0.5, 0.5)
     on idle:
-        easein 0.12 xoffset 0
+        easein 0.12 xoffset 0 matrixtransform RotateMatrix(0.0, 0.0, 0.0) matrixcolor BrightnessMatrix(0.0)
     on hover:
-        easein 0.12 xoffset -26
+        matrixcolor BrightnessMatrix(0.6)
+        parallel:
+            easein 0.1 xoffset -26 matrixtransform RotateMatrix(0.0, 0.0, -2.5)
+        parallel:
+            linear 0.22 matrixcolor BrightnessMatrix(0.0)
 
 transform mm_fade_in(delay=1.0):
     alpha 0.0
@@ -118,35 +123,35 @@ transform mm_stamp:
 style mm_logo_text:
     font FONT_DISPLAY
     size 200
-    color "#ffffff"
-    outlines [(5, "#000000", 0, 0)]
+    color PAPER
+    outlines [(5, INK, 0, 0)]
     kerning 4
 
 style mm_button:
     xsize 460
-    ysize 58
+    ysize 52
     padding (0, 0, 0, 0)
-    hover_background "images/mm/button_hover.png"
+    hover_background ui_frame("nav", (24, 8, 24, 8), PINK, INK, offset=PAPER, offset_xy=(7, 5))
     hover_sound "audio/sfx_hover.wav"
     activate_sound "audio/sfx_select.wav"
 
 style mm_button_text:
     font FONT_DISPLAY
-    size 40
-    idle_color "#ffffff"
-    hover_color "#000000"
-    insensitive_color "#555555"
+    size 38
+    idle_color PAPER
+    hover_color INK
+    insensitive_color INK_3
 
 style mm_number_text:
     font FONT_UI
     size 26
     idle_color PINK
-    hover_color "#ffffff"
+    hover_color INK
 
 style mm_small:
     font FONT_UI
-    size 24
-    color "#bbbbbb"
+    size 22
+    color PAPER_DIM
 
 ## Helper: one menu row ---------------------------------------------------------
 
@@ -156,14 +161,13 @@ screen mm_item(num, label, action, desc, delay):
         action action
         hovered SetScreenVariable("mm_desc", desc)
         unhovered SetScreenVariable("mm_desc", "")
-        at mm_item_in(delay)
+        at mm_item_in(delay), mm_item_hover
 
         hbox:
-            at mm_item_hover
             yalign 0.5
             xoffset 0
             spacing 18
-            text num style "mm_number_text" yalign 0.6 xminimum 50 text_align 1.0
+            text num style "mm_number_text" yalign 0.6 xminimum 50 textalign 1.0
             text label style "mm_button_text" yalign 0.5
 
 
@@ -201,36 +205,32 @@ screen main_menu():
             background Solid(PINK)
             padding (16, 2, 22, 2)
             at mm_subtitle_in
-            text "LAST CLASS STANDING" font FONT_UI size 44 color "#000"
+            text "LAST CLASS STANDING" font FONT_DISPLAY size 40 color INK
 
         text "— A TRIAL THRILLER —":
             pos (12, 302)
-            font FONT_UI size 26 color "#ffffffaa" kerning 6
+            font FONT_UI size 22 color PAPER_DIM kerning 6
             at mm_fade_in(1.0)
 
     ## Menu items --------------------------------------------------------------
     $ last = renpy.newest_slot(r"\d+-\d+")
 
+    $ mm_items = [ (_("NEW GAME"), Start(), _("Enroll at Hollow Spire Academy. Attendance is mandatory.")) ]
+    if last is not None:
+        $ mm_items.append((_("CONTINUE"), FileLoad(last, slot=True), _("Pick up where your last save left off.")))
+    $ mm_items.append((_("LOAD"), ShowMenu("load"), _("Open the save files.")))
+    $ mm_items.append((_("OPTIONS"), ShowMenu("preferences"), _("Text speed, volume, display, effects.")))
+    $ mm_items.append((_("EXTRAS"), ShowMenu("extras"), _("Cast profiles and the truth bullet demo.")))
+    $ mm_items.append((_("ABOUT"), ShowMenu("about"), _("Credits and licences.")))
+    if renpy.variant("pc"):
+        $ mm_items.append((_("QUIT"), Quit(confirm=False), _("Leave the academy. If only it were that easy.")))
+
     vbox:
-        pos (790, 175)
-        spacing 6
+        pos (790, 160)
+        spacing 2
 
-        use mm_item("01", _("NEW GAME"), Start(),
-            _("Enroll at Hollow Spire Academy. Attendance is mandatory."), 0.55)
-
-        if last is not None:
-            use mm_item("02", _("CONTINUE"), FileLoad(last, slot=True),
-                _("Pick up where your last save left off."), 0.62)
-
-        use mm_item("03" if last is not None else "02", _("LOAD"), ShowMenu("load"),
-            _("Open the save files."), 0.69)
-        use mm_item("04" if last is not None else "03", _("OPTIONS"), ShowMenu("preferences"),
-            _("Text speed, volume, display."), 0.76)
-        use mm_item("05" if last is not None else "04", _("ABOUT"), ShowMenu("about"),
-            _("Credits and licences."), 0.83)
-        if renpy.variant("pc"):
-            use mm_item("06" if last is not None else "05", _("QUIT"), Quit(confirm=False),
-                _("Leave the academy. If only it were that easy."), 0.90)
+        for mm_i, mm_it in enumerate(mm_items):
+            use mm_item("{:02d}".format(mm_i + 1), mm_it[0], mm_it[1], mm_it[2], 0.55 + 0.07 * mm_i)
 
     ## Hover description -------------------------------------------------------
     frame:
@@ -240,13 +240,13 @@ screen main_menu():
         at mm_fade_in(1.0)
         if mm_desc:
             text mm_desc:
-                font FONT_BODY size 22 color "#ffffffdd"
+                font FONT_BODY size 22 color PAPER
                 at transform:
                     alpha 0.0 xoffset 20
                     easeout 0.15 alpha 1.0 xoffset 0
         else:
             text _("// SELECT AN OPTION"):
-                font FONT_UI size 26 color PINK
+                font FONT_DISPLAY size 24 color PINK
                 at mm_blink
 
     ## "Prologue clear" stamp once the player has finished the intro.
@@ -258,18 +258,18 @@ screen main_menu():
             frame:
                 background Frame(Solid(PINK), 0, 0)
                 padding (14, 4, 14, 4)
-                text "PROLOGUE CLEAR" font FONT_DISPLAY size 34 color "#000"
+                text "PROLOGUE CLEAR" font FONT_DISPLAY size 34 color INK
 
     ## Ticker + footer ------------------------------------------------------------
     frame:
         ypos 690
         xsize 1280 ysize 30
-        background Solid("#000000d0")
+        background Solid(INK + "d0")
         padding (0, 0, 0, 0)
         at mm_fade_in(0.8)
         add "mm ticker scroll" ypos 1 alpha 0.6
 
     text "v[config.version]  //  PLACEHOLDER ART & AUDIO":
         pos (20, 14)
-        font FONT_UI size 20 color "#ffffff66"
+        font FONT_UI size 18 color PAPER_DIM
         at mm_fade_in(1.2)
