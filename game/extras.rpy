@@ -12,7 +12,7 @@ screen extras():
         vbox:
             spacing 22
 
-            use extras_card(_("CAST PROFILES"), _("Everyone enrolled at Hollow Spire, with talents and short, spoiler-free profiles. Also previews each character's expressions."),
+            use extras_card(_("CAST PROFILES"), _("Everyone enrolled at Hollow Spire, with talents and short, spoiler-free profiles. Shows your Free Time bonds and previews each character's expressions."),
                 ShowMenu("cast"), 0)
 
             if main_menu:
@@ -162,12 +162,33 @@ screen cast():
                     padding (22, 0, 24, 2)
                     text cur.talent.upper() font FONT_UI size 18 color YELLOW
 
-            frame:
+            $ best = (persistent.ft_bond_best or { }).get(cur.tag, 0)
+
+            vbox:
                 pos (12, 100)
-                xsize 346
-                background ui_frame("chip", (14, 6, 14, 6), INK, PAPER, fill_alpha=0.92)
-                padding (24, 12, 24, 14)
-                text cur.blurb font FONT_BODY size 19 color PAPER
+                spacing 8
+
+                frame:
+                    xsize 346
+                    background ui_frame("chip", (14, 6, 14, 6), INK, PAPER, fill_alpha=0.92)
+                    padding (24, 12, 24, 14)
+                    text cur.blurb font FONT_BODY size 19 color PAPER
+
+                ## Free Time bond (best on this machine) and what you've learned.
+                frame:
+                    xsize 346
+                    background ui_frame("chip", (14, 6, 14, 6), INK, cur.color, fill_alpha=0.92)
+                    padding (24, 8, 24, 10)
+                    vbox:
+                        spacing 4
+                        hbox:
+                            spacing 10
+                            text _("BOND") font FONT_UI size 17 color YELLOW yalign 0.5
+                            text hearts(best) size 24
+                        for note in FT_NOTES.get(cur.tag, [ ])[:best]:
+                            text "· " + note font FONT_BODY size 17 color PAPER substitute False
+                        if not best:
+                            text _("Spend Free Time together to learn more.") font FONT_BODY size 17 color PAPER_DIM
 
             ## Expression preview: 4 x 2 grid.
             grid 4 2:

@@ -258,7 +258,7 @@ screen main_menu():
             frame:
                 background Frame(Solid(PINK), 0, 0)
                 padding (14, 4, 14, 4)
-                text "PROLOGUE CLEAR" font FONT_DISPLAY size 34 color INK
+                text ("CHAPTER 1 CLEAR" if persistent.ch1_clear else "PROLOGUE CLEAR") font FONT_DISPLAY size 34 color INK
 
     ## Ticker + footer ------------------------------------------------------------
     frame:

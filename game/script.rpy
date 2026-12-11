@@ -42,6 +42,53 @@ label splashscreen:
 
 ## Prologue ----------------------------------------------------------------------
 
+
+## The prologue is point-and-click. Rooms are lists of Spot()s (investigate.rpy):
+## the player clicks things in the scene instead of picking from a menu.
+
+default cls_announced = False
+default met = set()
+
+## Classroom hotspots, placed on images/bg/classroom.png (1280x720).
+define CLASSROOM_SPOTS = [
+    Spot("windows", _("Left window"), rect=(30, 88, 260, 314)),
+    Spot("light", _("Right window"), rect=(990, 88, 260, 314)),
+    Spot("board", _("Blackboard"), rect=(376, 116, 528, 230)),
+    Spot("camera", _("Security camera"), rect=(286, 24, 92, 62)),
+    Spot("monitor", _("Wall monitor"), rect=(924, 34, 152, 92)),
+    Spot("desk", _("Your desk"), rect=(672, 600, 190, 120), hint=_("The one you woke up on.")),
+]
+
+## The other fifteen classmates, scattered around the Auditorium. Back row is
+## further away (smaller); front row is closer.
+define CROWD_BACK = ["leon", "sayaka", "mondo", "kyoko", "ibuki", "hajime", "sonia", "toko"]
+define CROWD_FRONT = ["miu", "makoto", "kaede", "fuyuhiko", "chiaki", "shuichi", "maki"]
+
+init python:
+
+    def crowd_image(tag):
+        """A classmate as a crowd figure: real art if it exists, otherwise the
+        silhouette without its name label (you haven't met them yet)."""
+        if has_sprite_art(tag):
+            return sprite_raw(tag, "neutral")
+        return placeholder_sprite(tag, labels=False)
+
+    def crowd_spots():
+        spots = [ ]
+        for i, t in enumerate(CROWD_BACK):
+            spots.append(Spot(t, CAST_BY_TAG[t].name if t in met else "???",
+                img=crowd_image(t), pos=(100 + i * 154, 572), zoom=0.34,
+                hint=(CAST_BY_TAG[t].talent if t in met else _("Haven't met yet."))))
+        for i, t in enumerate(CROWD_FRONT):
+            spots.append(Spot(t, CAST_BY_TAG[t].name if t in met else "???",
+                img=crowd_image(t), pos=(150 + i * 163, 760), zoom=0.42,
+                hint=(CAST_BY_TAG[t].talent if t in met else _("Haven't met yet."))))
+        return spots
+
+    def char_of(tag):
+        """The Character() that speaks for a cast tag."""
+        return getattr(store, {"mika": "m", "daichi": "d", "noa": "n"}.get(tag, tag))
+
 label start:
 
     stop music fadeout 1.0
@@ -73,7 +120,7 @@ label prologue_gate:
 
     "My name is [player_name]. Seventeen. Average grades. Average height. Average {i}everything{/i}."
 
-    "Three weeks ago, a black envelope showed up in my mailbox. No stamp. No return address."
+    "Three weeks ago, a black envelope showed up in my mailbox. No stamp. No return address. Just my name, in silver ink, and a smell like burnt sugar."
 
     show screen writing(["HOLLOW SPIRE ACADEMY — LETTER OF ADMISSION", "STUDENT: [player_name!u]", "TALENT: {font=DejaVuSans.ttf}████████{/font} [[REDACTED]"], PAPER)
     with quick_dissolve
@@ -81,6 +128,10 @@ label prologue_gate:
     thought "Redacted. Like even they don't know why they picked me."
 
     hide screen writing with quick_dissolve
+
+    "My parents framed the envelope. My little cousin asked if I was secretly a superhero."
+
+    "I'd told them all it was probably a mistake. Nobody believed me. I'm not sure I did either."
 
     "The spire's red light stared down at me like an eye."
 
@@ -125,7 +176,7 @@ label prologue_classroom:
 
     thought "Where... am I? A classroom?"
 
-    "My head was pounding. My phone was gone. My bag was gone. The clock above the blackboard said 7:56."
+    "My head was pounding. My phone was gone. My bag was gone. My mouth tasted like pennies."
 
     "And the windows—"
 
@@ -134,49 +185,85 @@ label prologue_classroom:
 
     "Steel plates. Bolted over every window. Not boarded up. {i}Armoured{/i}."
 
+    thought "Don't panic. Panicking is for people who've run out of things to look at."
+
     $ looked_at = set()
+    $ cls_announced = False
     jump prologue_investigate
 
 
 label prologue_investigate:
 
-    ## A tiny free-investigation loop. After looking at two things the
-    ## morning announcement interrupts.
-    if len(looked_at) >= 2:
-        jump prologue_announcement
+    ## Click around the classroom. After three things, the morning
+    ## announcement interrupts; then the way out opens up.
+    window hide
+    call screen investigate(CLASSROOM_SPOTS, looked_at,
+        hint=(_("Something's wrong with this room. Click to examine.") if not cls_announced else _("The Auditorium is on the first floor.")),
+        exit=(_("GO TO THE AUDITORIUM") if cls_announced else None))
 
-    menu:
-        thought "I should look around before I panic."
+    if _return == "exit":
+        jump prologue_corridor
 
-        "Check the windows" if "windows" not in looked_at:
-            $ looked_at.add("windows")
-            "I grabbed the edge of one of the plates and pulled until my fingers went white."
-            "Nothing. The bolts are as thick as my thumb, and they're welded on the inside."
-            thought "Whatever's out there, someone really, really doesn't want us seeing it."
+    $ looked_at.add(_return)
+    call expression "cls_" + _return
 
-        "Check the blackboard" if "board" not in looked_at:
-            $ looked_at.add("board")
-            "Something was written on the board in neat, cheerful handwriting."
-            show screen writing(["WELCOME, NEW STUDENTS!", "ATTENDANCE IS MANDATORY.", "ABSENCE IS PERMANENT. {font=DejaVuSans.ttf}♥{/font}"])
-            with quick_dissolve
-            thought "...Permanent?"
-            hide screen writing with quick_dissolve
-
-        "Check the camera" if "camera" not in looked_at:
-            $ looked_at.add("camera")
-            "A security camera was mounted in the corner. Its little light blinked pink."
-            "When I stepped left, it turned left."
-            "When I stepped right—"
-            $ glitch()
-            thought "It's {i}watching{/i} me." with shock_shake
-
-        "Check the monitor" if "monitor" not in looked_at:
-            $ looked_at.add("monitor")
-            "A flat monitor hung on the wall above the board. Dead black."
-            "I could see my own reflection in it. I looked terrible."
-            thought "No power light. Maybe it's just... decoration?"
+    if not cls_announced and len(looked_at) >= 3:
+        call prologue_announcement
+        $ cls_announced = True
 
     jump prologue_investigate
+
+
+label cls_windows:
+    "I grabbed the edge of one of the plates and pulled until my fingers went white."
+    "Nothing. The bolts are as thick as my thumb, and they're welded on the inside."
+    thought "Whatever's out there, someone really, really doesn't want us seeing it."
+    return
+
+label cls_light:
+    "The right-hand window has the same plates. But there's a hairline gap between the top and bottom ones."
+    "A thin line of pink light leaks through it. Not sunlight. Something steadier. Electric."
+    thought "Either it's sunset, or there's a giant neon sign out there. I don't love either option."
+    return
+
+label cls_board:
+    if "board" in looked_at and cls_announced:
+        "The message is still there. The little heart has started to look less cute and more like a threat."
+        return
+    "Something was written on the board in neat, cheerful handwriting."
+    show screen writing(["WELCOME, NEW STUDENTS!", "ATTENDANCE IS MANDATORY.", "ABSENCE IS PERMANENT. {font=DejaVuSans.ttf}♥{/font}"])
+    with quick_dissolve
+    thought "...Permanent?"
+    hide screen writing with quick_dissolve
+    return
+
+label cls_camera:
+    "A security camera was mounted in the corner. Its little light blinked pink."
+    "When I stepped left, it turned left."
+    "When I stepped right—"
+    $ glitch()
+    thought "It's {i}watching{/i} me." with shock_shake
+    return
+
+label cls_monitor:
+    if cls_announced:
+        "The monitor's dead again. But I can still see that grin, burned into the back of my eyes."
+        thought "Headmaster. Sure. And I'm the Queen of England."
+        return
+    "A flat monitor hung on the wall above the board. Dead black."
+    "I could see my own reflection in it. I looked terrible."
+    thought "No power light. Maybe it's just... decoration?"
+    return
+
+label cls_desk:
+    "My desk. There's a dent in the wood where my forehead was. Classy."
+    "Inside the drawer: a laminated card I've never seen before."
+    show screen writing(["HOLLOW SPIRE ACADEMY — STUDENT ID", "[player_name!u]", "TALENT: {font=DejaVuSans.ttf}████████{/font}"], PAPER)
+    with quick_dissolve
+    "The photo is me. I don't remember anyone taking it. I'm asleep in it."
+    hide screen writing with quick_dissolve
+    thought "Okay. That's the creepiest thing I've ever held."
+    return
 
 
 label prologue_announcement:
@@ -210,7 +297,22 @@ label prologue_announcement:
 
     thought "...What the hell was that?"
 
-    "I didn't have a better idea. So I went."
+    thought "A cartoon on a TV, telling me to go to an assembly. Sure. Fine. Why not."
+
+    return
+
+
+label prologue_corridor:
+
+    scene bg corridor with pink_slash
+
+    "The hallway outside was long and quiet. Every door I tried was locked."
+
+    "Pink strip lights hummed overhead. At the far end, the dark just... kept going."
+
+    "The camera above the classroom door swivelled to follow me all the way to the stairs."
+
+    thought "Okay. Ignore it. Eyes forward. Find people."
 
     jump prologue_hall
 
@@ -221,7 +323,7 @@ label prologue_hall:
 
     "The Auditorium was bigger than my entire old school."
 
-    "And I wasn't the first one here."
+    "And I wasn't the first one here. Not even close."
 
     ## --- Mika -----------------------------------------------------------------
     show mika at slide_in_left(0.15)
@@ -242,7 +344,7 @@ label prologue_hall:
 
     ## --- Daichi ----------------------------------------------------------------
     show daichi at slide_in_right(0.85)
-    unknown "Yo! Another one! That makes four!"
+    unknown "Yo! Another one! That makes... uh. Nineteen? I lost count at the guy with the hair."
 
     call screen intro_card("Daichi Ogura", "Spire Scholar: Street Food Prodigy", "daichi",
         "If I'm getting kidnapped, I'm at least cooking dinner.")
@@ -283,6 +385,243 @@ label prologue_hall:
     n "...Hm. Then we have that in common, [player_name]."
 
     thought "Everyone was looking at me now. I'd never wanted to disappear so badly in my life."
+
+    show daichi happy
+    d "Hey, don't let it get to you. Go say hi to everybody. Ceremony can't start till we're all here, right?"
+
+    hide noa
+    hide daichi
+    with quick_dissolve
+
+    "The others had drifted across the Auditorium in little islands: some in the seats, some pacing near the stage."
+
+    thought "Fifteen strangers. All of them famous. All of them as trapped as I am."
+
+    thought "Might as well learn their names."
+
+    $ met = set()
+    jump prologue_meet
+
+
+label prologue_meet:
+
+    ## Click a classmate to introduce yourself. Everyone must be met before
+    ## the ceremony begins.
+    if len(met) >= len(CROWD_BACK) + len(CROWD_FRONT):
+        jump prologue_ceremony
+
+    window hide
+    call screen investigate(crowd_spots(), met,
+        title=_("MEET YOUR CLASSMATES"),
+        hint=_("Click someone to introduce yourself."), tip_top=True, count_label=_("MET"))
+
+    $ meet_tag = _return
+    if meet_tag in met:
+        call meet_again(meet_tag)
+    else:
+        $ met.add(meet_tag)
+        call expression "meet_" + meet_tag
+
+    jump prologue_meet
+
+
+## Introduce a classmate: sprite in, intro card, then their lines.
+label meet_intro(tag, quote=""):
+    $ ce = CAST_BY_TAG[tag]
+    show expression tag as meet_sprite at pop_in(0.5)
+    with quick_dissolve
+    call screen intro_card(ce.name, ce.talent, tag, quote)
+    return
+
+label meet_again(tag):
+    $ spk = char_of(tag)
+    show expression tag as meet_sprite at pop_in(0.5)
+    with quick_dissolve
+    $ renpy.say(spk, MEET_AGAIN[tag])
+    hide meet_sprite with quick_dissolve
+    return
+
+define MEET_AGAIN = {
+    "leon": "Don't tell anyone I said the baseball thing, okay? Image is everything.",
+    "sayaka": "You look like you're memorising everyone. That's smart. I'd do the same.",
+    "mondo": "We're done talkin'. Go bug somebody else.",
+    "kyoko": "Keep looking around. Faces are evidence too.",
+    "ibuki": "Ibuki's still here! Ibuki is {i}always{/i} still here!",
+    "hajime": "If you figure out your talent, tell me how you did it.",
+    "sonia": "I am trying to memorise everyone's name. It is a royal habit.",
+    "toko": "W-what? Back again? Are you writing a biography?",
+    "miu": "What, couldn't get enough of me? Can't blame ya.",
+    "makoto": "Hang in there. Seriously. We'll figure it out.",
+    "kaede": "Let's all stick together, okay? That's the plan.",
+    "fuyuhiko": "Tch. What now?",
+    "chiaki": "...Mm. Still here. Still on the same save file.",
+    "shuichi": "S-sorry. I'm still thinking.",
+    "maki": "...What.",
+}
+
+label meet_leon:
+    call meet_intro("leon", "Baseball? Nah. I'm gonna be a rock star.")
+    leon "Leon Kuwata. Yeah, {i}that{/i} Leon. Fastest pitch in high-school history."
+    leon "Don't make it weird, though. I'm retiring. Gonna start a band."
+    h "You're... retiring from baseball? At seventeen?"
+    show leon smug as meet_sprite
+    leon "Gotta go out on top, man. Hey, you got a cool face. You play bass?"
+    hide meet_sprite with quick_dissolve
+    return
+
+label meet_sayaka:
+    call meet_intro("sayaka", "I always know when someone's lying. ...Just kidding!")
+    sayaka "Hi! I'm Sayaka Maizono. I sing with a group. Maybe you've heard of us?"
+    h "I think my whole school has your poster up."
+    show sayaka happy as meet_sprite
+    sayaka "Ahaha, that's sweet. And you're [player_name]. You were thinking \"she's smaller in person,\" right?"
+    thought "...I was, actually."
+    hide meet_sprite with quick_dissolve
+    return
+
+label meet_mondo:
+    call meet_intro("mondo", "Whoever pulled this better pray I don't find 'em.")
+    show mondo angry as meet_sprite
+    mondo "What're you lookin' at?"
+    h "Uh. Hi. I'm [player_name]."
+    show mondo neutral as meet_sprite
+    mondo "...Mondo Owada. Leader of the biggest bike gang in the region."
+    mondo "You got guts walkin' up to me like that. Most people cross the street."
+    hide meet_sprite with quick_dissolve
+    return
+
+label meet_kyoko:
+    call meet_intro("kyoko", "...")
+    kyoko "Kyoko Kirigiri."
+    h "And your talent is...?"
+    kyoko "I'd rather not say yet."
+    h "Huh. I don't know mine either. We should start a club."
+    show kyoko smug as meet_sprite
+    kyoko "I didn't say I don't know it. I said I'd rather not say. There's a difference, [player_name]."
+    thought "She knows my name. I never told her my name."
+    hide meet_sprite with quick_dissolve
+    return
+
+label meet_ibuki:
+    call meet_intro("ibuki", "Kidnapped?! That's so metal!")
+    show ibuki happy as meet_sprite
+    ibuki "Hiya hiya! Ibuki Mioda, lead guitar, lead vocals, lead {i}everything{/i}!"
+    ibuki "This place has {i}insane{/i} acoustics. Listen— HELLOOOOO!"
+    "The echo came back three times. Someone in the seats yelled at her to shut up."
+    ibuki "See?! Insane!"
+    hide meet_sprite with quick_dissolve
+    return
+
+label meet_hajime:
+    call meet_intro("hajime", "Everyone here has a talent. So why can't I remember mine?")
+    hajime "Hajime Hinata. My talent's... uh. I'm drawing a blank."
+    h "Mine's redacted. Apparently."
+    show hajime shocked as meet_sprite
+    hajime "Wait, seriously? So it's not just me?"
+    show hajime happy as meet_sprite
+    hajime "Okay. That's weirdly a relief. Talentless solidarity, [player_name]."
+    hide meet_sprite with quick_dissolve
+    return
+
+label meet_sonia:
+    call meet_intro("sonia", "How thrilling. I have never been abducted before.")
+    sonia "Good morning. I am Sonia Nevermind, princess of Novoselic. It is a pleasure."
+    h "A real princess? Like, with a castle?"
+    show sonia happy as meet_sprite
+    sonia "Three castles. One is mostly a ruin. It is said to be haunted, which I find delightful."
+    sonia "Is this how commoners usually begin school? With a sinister puppet on a screen?"
+    hide meet_sprite with quick_dissolve
+    return
+
+label meet_toko:
+    call meet_intro("toko", "D-don't look at me. I can tell what you're thinking.")
+    show toko angry as meet_sprite
+    toko "What do you want? Did someone send you?"
+    h "No. I'm [player_name]. I'm just saying hi."
+    toko "Toko Fukawa. You've probably read my books. Everyone pretends they haven't."
+    show toko smug as meet_sprite
+    toko "Go on, then. Say it's an honour. That's what people say before they stab you in the back."
+    hide meet_sprite with quick_dissolve
+    return
+
+label meet_miu:
+    call meet_intro("miu", "Gaze upon the greatest mind of the century!")
+    show miu smug as meet_sprite
+    miu "Miu Iruma! Inventor, genius, the most gorgeous brain you'll ever meet!"
+    miu "You're the nobody with the blacked-out talent, right? Ha! Don't worry, I'll carry you."
+    h "...Thanks?"
+    show miu blush as meet_sprite
+    miu "D-don't just say thanks like that! Argue back or something, jeez!"
+    hide meet_sprite with quick_dissolve
+    return
+
+label meet_makoto:
+    call meet_intro("makoto", "I'm only here because I won a raffle. Honest.")
+    makoto "Hey. Makoto Naegi. I'm... the lucky one, I guess. They picked me by lottery."
+    h "Hey, me too. Sort of. Nobody told me why they picked me at all."
+    show makoto happy as meet_sprite
+    makoto "Really? Okay. Then us two normal people should stick together."
+    makoto "Everyone else here is kind of terrifying."
+    hide meet_sprite with quick_dissolve
+    return
+
+label meet_kaede:
+    call meet_intro("kaede", "Let's work together. That's how we get out.")
+    show kaede happy as meet_sprite
+    kaede "Hi! Kaede Akamatsu. I play piano. Like, a lot of piano."
+    kaede "You're [player_name]? Okay. Nice to meet you, [player_name]."
+    show kaede neutral as meet_sprite
+    kaede "I know this is scary. But I think if we all stay calm and talk to each other, we'll be okay."
+    thought "She sounds like she actually believes it. I want to believe it too."
+    hide meet_sprite with quick_dissolve
+    return
+
+label meet_fuyuhiko:
+    call meet_intro("fuyuhiko", "Call me baby-faced and I'll bury you.")
+    show fuyuhiko angry as meet_sprite
+    fuyuhiko "Fuyuhiko Kuzuryu. Heir to the Kuzuryu clan. You heard of us, you keep your distance."
+    h "I've... heard of you."
+    show fuyuhiko smug as meet_sprite
+    fuyuhiko "Good. Then we understand each other."
+    hide meet_sprite with quick_dissolve
+    return
+
+label meet_chiaki:
+    call meet_intro("chiaki", "This feels like a tutorial level. Hm.")
+    chiaki "...Oh. Hi. Chiaki Nanami. I play games."
+    h "Is that a handheld? They took my phone."
+    show chiaki happy as meet_sprite
+    chiaki "They missed my pocket. Want to play later? It's two-player."
+    chiaki "...Sorry. I might fall asleep standing up. It's been a long loading screen."
+    hide meet_sprite with quick_dissolve
+    return
+
+label meet_shuichi:
+    call meet_intro("shuichi", "I'm not really a detective. I just... notice things.")
+    show shuichi sad as meet_sprite
+    shuichi "Um. Shuichi Saihara. They wrote \"detective\" on my file, but I mostly helped my uncle."
+    h "That still sounds useful. Somebody here has to figure this out."
+    shuichi "...I'll try. Just don't expect too much."
+    hide meet_sprite with quick_dissolve
+    return
+
+label meet_maki:
+    call meet_intro("maki", "...")
+    maki "Maki Harukawa. Child caregiver."
+    h "Oh, that's nice. Kids must love—"
+    show maki angry as meet_sprite
+    maki "Is there something else?"
+    h "...No. Nope. Nice meeting you."
+    thought "She didn't blink once that whole time."
+    hide meet_sprite with quick_dissolve
+    return
+
+
+label prologue_ceremony:
+
+    "That's everyone."
+
+    thought "Eighteen prodigies, and me. Nobody knows where we are. Nobody remembers getting here."
 
     ## --- The headmaster -----------------------------------------------------------
     play sound sfx_static
@@ -351,11 +690,90 @@ label prologue_hall:
 
     "Nobody except the monitor."
 
+    mondo "Screw this!"
+
+    "Mondo vaulted onto the stage and grabbed the monitor by its frame."
+
+    show proctor angry
+    $ shock(1.2)
+    p "Violence against the headmaster is {b}strictly prohibited{/b}!" with shock_shake
+
+    play sound sfx_glitch
+    "Every speaker in the room screamed at once. Mondo let go and stumbled back, clutching his ears."
+
+    show proctor normal
+    p "Consider that a {i}friendly{/i} warning. The next one won't be!"
+
+    p "Your e-Handbooks are waiting in your dorm rooms. All the rules are inside. Read them! Memorise them! Love them!"
+
+    call screen handbook_rules(PROLOGUE_RULES)
+
     show proctor laugh
     p "Ah-hah-hah! {i}*bzzt*{/i} Class dismissed!"
 
     play sound sfx_glitch
     hide proctor with flash_pink
+    hide dim
+
+    jump prologue_aftermath
+
+
+define PROLOGUE_RULES = [
+    _("You live inside the academy now. Leaving is not on the timetable."),
+    _("Night hours run from 22:00 to 07:00. Some rooms lock at night."),
+    _("Damaging cameras or monitors is prohibited."),
+    _("A student who ends a classmate's story graduates... unless the Class Review exposes them."),
+    _("The headmaster may add rules at any time."),
+]
+
+
+label prologue_aftermath:
+
+    scene bg hall with quick_dissolve
+
+    "For a long moment, nobody moved."
+
+    show toko despair at spr_left
+    show fuyuhiko angry at spr_right
+    with quick_dissolve
+
+    toko "S-so that's it. One of you is going to kill me. I knew it. I {i}knew{/i} it."
+
+    fuyuhiko "Nobody's killing anybody. That thing's a cheap puppet. Somebody's pulling the strings."
+
+    hide toko
+    show kaede neutral at enter_left(0.18)
+    with quick_dissolve
+
+    kaede "Okay. Everybody, listen."
+
+    kaede "That's exactly what it wants. Us, scared of each other."
+
+    show kaede happy
+    kaede "So let's not give it that. We look around, we compare notes, and we find a way out. Together."
+
+    hide fuyuhiko
+    show kyoko at enter_right(0.82)
+    with quick_dissolve
+
+    kyoko "Agreed. Split up, cover the building, and meet in the cafeteria tomorrow morning."
+
+    kyoko "And [player_name]..."
+
+    h "Yeah?"
+
+    show kyoko smug
+    kyoko "Try to remember anything you can about that redacted talent. I suspect it matters more than you think."
+
+    hide kaede
+    hide kyoko
+    with quick_dissolve
+
+    "People broke off in twos and threes. Nobody went anywhere alone."
+
+    thought "Rewrite someone's ending. Like we're characters in a story."
+
+    thought "Fine. Then I'll be the one who makes sure this story ends with all of us walking out that gate."
 
     jump prologue_end
 
@@ -367,6 +785,6 @@ label prologue_end:
 
     $ persistent.prologue_clear = True
 
-    call screen chapter_card("PROLOGUE END", "CHAPTER 1 — COMING SOON")
+    call screen chapter_card("PROLOGUE END", "WELCOME TO THE LAST CLASS")
 
-    return
+    jump chapter1

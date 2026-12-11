@@ -37,14 +37,10 @@ label .ask:
     $ player_name = sanitize_name(_return)
     $ name_draft = player_name
 
-    menu:
-        "Is {color=#ff2e93}[player_name]{/color} right?"
-
-        "Yes":
-            pass
-
-        "Redo":
-            jump .ask
+    ## Clickable confirm card (no multiple-choice menu).
+    call screen name_confirm(player_name)
+    if not _return:
+        jump .ask
 
     return
 
@@ -146,3 +142,59 @@ screen name_entry(initial):
 
     key "K_RETURN" action Return(name_draft)
     key "K_KP_ENTER" action Return(name_draft)
+
+
+## "Is [player_name] right?" -- the stamped confirmation card.
+transform reg_stamp_in:
+    alpha 0.0 zoom 2.2 rotate -18
+    pause 0.15
+    easein 0.14 alpha 1.0 zoom 1.0 rotate -8
+
+screen name_confirm(name):
+
+    modal True
+    zorder 150
+
+    add "menu_backdrop"
+    add Solid(INK + "99")
+
+    frame:
+        at reg_card_in
+        align (0.5, 0.45)
+        xsize 760
+        padding (56, 40, 56, 44)
+        background ui_frame("slot", (40, 40, 40, 40), INK_2, PAPER, offset=PINK, offset_xy=(12, 10))
+
+        vbox:
+            spacing 10
+            xfill True
+
+            text _("IS THIS RIGHT?") font FONT_UI size 24 color PAPER_DIM
+
+            fixed:
+                xfill True ysize 120
+                text name.upper():
+                    substitute False
+                    font FONT_DISPLAY size 92 color PAPER yalign 0.5
+                    outlines [(5, INK, 0, 0)]
+                frame:
+                    align (1.0, 0.5)
+                    background ui_frame("chip", (14, 6, 14, 6), PINK, INK)
+                    padding (24, 4, 26, 6)
+                    at reg_stamp_in
+                    text _("ENROLLED") font FONT_DISPLAY size 40 color INK
+
+            text _("Classmates will call you by this name.") font FONT_BODY size 21 color PAPER_DIM
+
+            null height 10
+
+            hbox:
+                spacing 22
+                xalign 1.0
+                use juicy_button(_("REDO"), Return(False), small=True)
+                use juicy_button(_("YES, THAT'S ME"), Return(True), primary=True)
+
+    timer 0.3 action Play("sound", "audio/sfx_slam.wav")
+    key "K_RETURN" action Return(True)
+    key "K_KP_ENTER" action Return(True)
+    key "K_ESCAPE" action Return(False)
