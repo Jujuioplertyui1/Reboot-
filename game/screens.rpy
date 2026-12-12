@@ -860,7 +860,9 @@ screen preferences():
                     use juicy_button(_("Flashes"), ToggleField(persistent, "fx_flash"), small=True)
                     use juicy_button(_("Idle Motion"), ToggleField(persistent, "idle_motion"), small=True)
                     use juicy_button(_("Text Blips"), ToggleField(persistent, "text_blips"), small=True)
-                text _("Lit = on. Turn off Shake / Flashes if they bother you. Blips follow Voice Volume."):
+                    if BARKS:
+                        use juicy_button(_("Voice Barks"), ToggleField(persistent, "voice_barks"), small=True)
+                text _("Lit = on. Turn off Shake / Flashes if they bother you. Blips and voices follow Voice Volume."):
                     style "pref_hint"
 
             ## Right: sliders -------------------------------------------------------

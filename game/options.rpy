@@ -33,8 +33,18 @@ define gui.about = _p("""
 REBOOT: Last Class Standing is an original trial-thriller visual novel prologue
 made with Ren'Py.
 
-All art and audio in this build are procedurally generated placeholders
-(see tools/make_art.py, tools/make_ui.py and tools/make_sfx.py).
+Art in this build is procedurally generated placeholder art (see
+tools/make_art.py and tools/make_ui.py), apart from Kaede's sprites.
+
+Music by Tanner Helland (tannerhelland.com), CC BY 4.0: "Syntheticity",
+"Honky-Tonk Villain", "Daybreak" and "Ominosity".
+
+Piano: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0.
+
+Sound effects from Kenney's UI Audio, Interface Sounds and Impact Sounds
+(kenney.nl), CC0.
+
+Full credits and licence links: CREDITS.md.
 
 Fonts: Anton and Barlow, used under the SIL Open Font License 1.1
 (see game/fonts).
@@ -72,7 +82,7 @@ define config.has_voice = True
 ## the player is at the main menu. This file will continue playing into the
 ## game, until it is stopped or another file is played.
 
-define config.main_menu_music = "audio/bgm_lastclass.wav"
+define config.main_menu_music = "audio/music/syntheticity.ogg"
 
 ## Transition from the splash screen into the main menu.
 

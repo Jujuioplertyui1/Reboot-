@@ -210,6 +210,7 @@ label freetime(day=1, slots=2):
     $ ft_slot = 0
     $ ft_slots = slots
 
+    play music bgm_freetime fadein 2.0
     window hide
     call screen freetime_banner(day)
 
@@ -217,8 +218,11 @@ label freetime_slot:
 
     if ft_slot >= ft_slots:
         $ ft_loc = None
+        stop music fadeout 2.0
         return
 
+    ## Back on after anything that took the music channel (Kaede's piano).
+    play music bgm_freetime if_changed fadeout 1.0 fadein 2.0
     $ ft_where = freetime_assign(ft_day, ft_slot)
 
     scene bg corridor with quick_dissolve
@@ -402,7 +406,7 @@ label ftobj_hall_piano:
     else:
         "The padlock is gone. The lid stays propped open now, like the piano is waiting for someone."
         "I pressed one key, very gently."
-        play sound piano_a4
+        play sound piano_a4_soft
         thought "A. Perfect. Somebody's still tuning it at night. I tried not to think about who."
         if bond("kaede") >= 5:
             "On the music stand: a sheet of staff paper in Kaede's handwriting. ROLL CALL. Nineteen notes."

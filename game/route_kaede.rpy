@@ -17,7 +17,8 @@
 ## Art: kaede neutral (idle), kaede blush (embarrassed), kaede figure (room
 ## pose). Lines are tagged with the face they *should* have (sad, worried...);
 ## until that art exists, sprites.rpy shows the closest one she has.
-## Music: audio/roll_call*.ogg and audio/piano_a4.ogg (tools/make_audio.py).
+## Music: audio/roll_call*.ogg and audio/piano_a4*.ogg, played on a real
+## sampled grand (tools/make_audio.py).
 
 define KAEDE_PIANO = (430, 492)     ## where she stands on stage, by the piano
 
@@ -36,11 +37,14 @@ init python:
         _("Wrote \"Roll Call\": nineteen notes, one for each student. Yours is the last one, the one that makes it resolve."),
     ]
 
-## Kaede's music. The piano piece plays on the music channel (Chapter 1 has no
-## background music), so it keeps going while you read.
-define audio.piano_a4 = "audio/piano_a4.ogg"
+## Kaede's music. The piano pieces take over the music channel (the Free Time
+## music fades out first and comes back at the next time slot), so they keep
+## going while you read.
+define audio.piano_a4 = "audio/piano_a4.ogg"              # one key, played firmly
+define audio.piano_a4_soft = "audio/piano_a4_soft.ogg"    # one key, very gently
 define audio.roll_call = "audio/roll_call.ogg"
 define audio.roll_call_fragment = "audio/roll_call_fragment.ogg"
+define audio.roll_call_last = "audio/roll_call_last.ogg"  # just the nineteenth note
 
 
 ## Hello (Free Time, before you decide to hang out) ----------------------------------
@@ -232,7 +236,7 @@ label ft_kaede_3:
     "Kaede looked at the keys. Then at me. Then, slowly, she sat down."
     kaede "...Okay. One thing. Short. And if he claps over the speakers, I'm stopping."
 
-    play music roll_call_fragment noloop fadein 0.2
+    play music roll_call_fragment noloop fadeout 1.5
     "It was only a few bars. Soft, careful, a little sad."
     "Then it stopped, right in the middle of a phrase. Like a question nobody had answered yet."
 
@@ -327,7 +331,7 @@ label ft_kaede_5:
     "She put her hands on the keys."
     kaede "Okay. Here it is. It's called \"Roll Call.\""
 
-    play music roll_call noloop fadein 0.2
+    play music roll_call noloop fadeout 1.5
     "It started small. A few careful notes, like someone walking into a room full of strangers."
     "Then more, crowding in, tripping over each other, not quite fitting. Climbing, and climbing, and never landing."
     "And then one last note. Low and warm."
@@ -352,7 +356,7 @@ label ft_kaede_5:
     kaede "Deal?"
     h "Deal."
 
-    play sound piano_a4
+    play sound roll_call_last
     "She played the last note one more time, just that one, and let it ring until it faded into the dark."
     $ persistent.kaede_route_clear = True
     return

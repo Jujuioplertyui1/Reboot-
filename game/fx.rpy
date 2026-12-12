@@ -16,15 +16,26 @@
 ##   $ glitch()                           # one-shot glitch of the whole scene
 
 ## Audio ---------------------------------------------------------------------
+##
+## Everything here is made by tools/make_audio.py from real recordings (see
+## CREDITS.md for who made them and their licences).
 
-define audio.bgm_lastclass = "audio/bgm_lastclass.wav"
-define audio.sfx_slam = "audio/sfx_slam.wav"
+## Sound effects.
+define audio.sfx_slam = "audio/sfx_slam.wav"          # the stamp: cards, bond-ups, hits
+define audio.sfx_doom = "audio/sfx_doom.wav"          # PROCTOR arrives: slam + low piano
 define audio.sfx_hover = "audio/sfx_hover.wav"
 define audio.sfx_select = "audio/sfx_select.wav"
 define audio.sfx_glitch = "audio/sfx_glitch.wav"
-define audio.sfx_chime = "audio/sfx_chime.wav"
-define audio.sfx_static = "audio/sfx_static.wav"
+define audio.sfx_chime = "audio/sfx_chime.wav"        # the school PA: "ding-dong, ding-dong"
+define audio.sfx_tablets = "audio/sfx_tablets.wav"    # nineteen e-Handbooks at once
+define audio.sfx_static = "audio/sfx_static.wav"      # a monitor switching on
 define audio.sfx_heartbeat = "audio/sfx_heartbeat.wav"
+
+## Music by Tanner Helland (CC BY 4.0).
+define audio.bgm_title = "audio/music/syntheticity.ogg"           # main menu
+define audio.bgm_proctor = "audio/music/honky_tonk_villain.ogg"   # the headmaster
+define audio.bgm_freetime = "audio/music/daybreak.ogg"            # Free Time
+define audio.bgm_motive = "audio/music/ominosity.ogg"             # after the motive
 
 ## Accessibility toggles (in Preferences). They are persistent, so they apply
 ## to every save.

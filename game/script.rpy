@@ -638,7 +638,7 @@ label prologue_ceremony:
 
     "A single spotlight snapped on, aimed at the podium."
 
-    play sound sfx_slam
+    play sound sfx_doom
     show proctor laugh at proctor_popup
     with flash_white
 
@@ -649,7 +649,7 @@ label prologue_ceremony:
 
     p "You may call me... {b}PROCTOR{/b}!"
 
-    play music bgm_lastclass fadein 2.0
+    play music bgm_proctor fadein 2.0
 
     d "The headmaster's a... TV?"
 

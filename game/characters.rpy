@@ -16,8 +16,16 @@
 ## (name_entry.rpy). A normal default, so it is saved with the game.
 default player_name = "Kamini"
 
-## Text blips on/off (Preferences > Effects).
-default persistent.text_blips = True
+## Text blips on/off (Preferences > Effects). Off unless the player turns them
+## on: the cast speak through voice barks (barks.rpy) once there are clips.
+default persistent.text_blips = False
+
+init 1 python:
+    ## Builds before the recorded audio had blips on by default; switch them
+    ## off once for anyone who played one of those.
+    if (persistent.audio_version or 0) < 2:
+        persistent.text_blips = False
+        persistent.audio_version = 2
 
 
 init -1 python:
@@ -103,18 +111,26 @@ init -1 python:
     ## Speaker callback --------------------------------------------------------------
     ##
     ## Every Character passes cb_name=<tag> (or "player" / None). Before a line
-    ## is shown we record who is talking, which the sprites use to dim.
+    ## is shown we record who is talking, which the sprites use to dim, and
+    ## see whether it has a voice bark (barks.rpy).
 
-    def speaker_callback(event, interact=True, name=None, **kwargs):
+    class _LineState(object):
+        barked = False
+
+    _line_state = _LineState()
+
+    def speaker_callback(event, interact=True, name=None, what=None, **kwargs):
         if event == "begin":
             store.speaking = name
+            _line_state.barked = bool(interact and bark_begin(name, what))
         if not interact:
             return
-        ## Text blips: a soft chatter in the speaker's voice while the line
-        ## types out (Preferences > Text Blips; volume = Voice Volume).
+        ## Text blips: a soft clicking in the speaker's voice while the line
+        ## types out (Preferences > Text Blips; volume = Voice Volume). Not
+        ## over a bark.
         if event == "show_done":
             v = VOICE_OF.get(name)
-            if (v and persistent.text_blips and preferences.text_cps
+            if (v and persistent.text_blips and not _line_state.barked and preferences.text_cps
                     and not renpy.is_skipping() and not preferences.self_voicing):
                 renpy.sound.play("audio/blip_%s.ogg" % v, channel="blip", loop=True)
         elif event in ("slow_done", "end"):

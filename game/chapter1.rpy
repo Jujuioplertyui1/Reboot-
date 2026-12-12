@@ -327,7 +327,8 @@ label ch1_motive:
 
     "Everyone came. Nobody wanted to find out what happened if they didn't."
 
-    play sound sfx_slam
+    play sound sfx_doom
+    play music bgm_proctor fadein 1.0
     show proctor laugh at proctor_popup
     with flash_white
 
@@ -338,12 +339,13 @@ label ch1_motive:
 
     p "So I've prepared a little gift for each of you. Check your e-Handbooks!"
 
-    play sound sfx_chime
+    play sound sfx_tablets
     "Nineteen tablets chimed at once. A new page had appeared. REPORT CARD."
 
     show proctor laugh
     p "Inside: one secret. The one thing about you that you'd least like the world to know!"
 
+    play music bgm_motive fadeout 0.3
     show proctor angry
     $ splat()
     p "In forty-eight hours, every single one of them gets broadcast. To your families. To your fans. To {i}everyone{/i}." with shock_shake
