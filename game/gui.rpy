@@ -25,48 +25,48 @@ define config.check_conflicting_properties = True
 ## The colors of text in the interface.
 
 ## An accent color used throughout the interface to label and highlight text.
-define gui.accent_color = '#ff1f6b'
+define gui.accent_color = PINK
 
 ## The color used for a text button when it is neither selected nor hovered.
-define gui.idle_color = '#888888'
+define gui.idle_color = PAPER_DIM
 
 ## The small color is used for small text, which needs to be brighter/darker to
 ## achieve the same effect.
-define gui.idle_small_color = '#aaaaaa'
+define gui.idle_small_color = PAPER_DIM
 
 ## The color that is used for buttons and bars that are hovered.
-define gui.hover_color = '#ff78a6'
+define gui.hover_color = PINK
 
 ## The color used for a text button when it is selected but not focused. A
 ## button is selected if it is the current screen or preference value.
-define gui.selected_color = '#ffffff'
+define gui.selected_color = YELLOW
 
 ## The color used for a text button when it cannot be selected.
-define gui.insensitive_color = '#8888887f'
+define gui.insensitive_color = INK_3
 
 ## Colors used for the portions of bars that are not filled in. These are not
 ## used directly, but are used when re-generating bar image files.
-define gui.muted_color = '#660c2a'
-define gui.hover_muted_color = '#991240'
+define gui.muted_color = PINK_DEEP
+define gui.hover_muted_color = PINK
 
 ## The colors used for dialogue and menu choice text.
-define gui.text_color = '#ffffff'
-define gui.interface_text_color = '#ffffff'
+define gui.text_color = PAPER
+define gui.interface_text_color = PAPER
 
 
 ## Fonts and Font Sizes ########################################################
 
 ## The font used for in-game text.
-define gui.text_font = "fonts/Oswald.ttf"
+define gui.text_font = FONT_BODY
 
 ## The font used for character names.
-define gui.name_text_font = "fonts/Anton-Regular.ttf"
+define gui.name_text_font = FONT_DISPLAY
 
 ## The font used for out-of-game text.
-define gui.interface_text_font = "fonts/BebasNeue-Regular.ttf"
+define gui.interface_text_font = FONT_UI
 
 ## The size of normal dialogue text.
-define gui.text_size = 26
+define gui.text_size = 27
 
 ## The size of character names.
 define gui.name_text_size = 30
@@ -87,8 +87,8 @@ define gui.title_text_size = 64
 ## Main and Game Menus #########################################################
 
 ## The images used for the main and game menus.
-define gui.main_menu_background = "images/mm/bg.png"
-define gui.game_menu_background = "images/mm/bg.png"
+define gui.main_menu_background = "menu_backdrop"
+define gui.game_menu_background = "menu_backdrop"
 
 
 ## Dialogue ####################################################################
@@ -211,9 +211,9 @@ define gui.choice_button_borders = Borders(100, 5, 100, 5)
 define gui.choice_button_text_font = gui.interface_text_font
 define gui.choice_button_text_size = 36
 define gui.choice_button_text_xalign = 0.5
-define gui.choice_button_text_idle_color = "#dddddd"
-define gui.choice_button_text_hover_color = "#ffffff"
-define gui.choice_button_text_insensitive_color = '#8888887f'
+define gui.choice_button_text_idle_color = PAPER
+define gui.choice_button_text_hover_color = INK
+define gui.choice_button_text_insensitive_color = INK_3
 
 
 ## File Slot Buttons ###########################################################
@@ -269,10 +269,10 @@ define gui.pref_spacing = 10
 define gui.pref_button_spacing = 0
 
 ## The spacing between file page buttons.
-define gui.page_spacing = 0
+define gui.page_spacing = 4
 
 ## The spacing between file slots.
-define gui.slot_spacing = 10
+define gui.slot_spacing = 16
 
 ## The position of the main menu text.
 define gui.main_menu_text_xalign = 1.0

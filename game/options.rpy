@@ -33,11 +33,24 @@ define gui.about = _p("""
 REBOOT: Last Class Standing is an original trial-thriller visual novel prologue
 made with Ren'Py.
 
-All art and audio in this build are procedurally generated placeholders
-(see tools/make_art.py and tools/make_sfx.py).
+Art in this build is procedurally generated placeholder art (see
+tools/make_art.py and tools/make_ui.py), apart from Kaede's sprites.
 
-Fonts: Anton, Bebas Neue and Oswald, used under the SIL Open Font License 1.1
+Music by Tanner Helland (tannerhelland.com), CC BY 4.0: "Syntheticity",
+"Honky-Tonk Villain", "Daybreak" and "Ominosity".
+
+Piano: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0.
+
+Sound effects from Kenney's UI Audio, Interface Sounds and Impact Sounds
+(kenney.nl), CC0.
+
+Full credits and licence links: CREDITS.md.
+
+Fonts: Anton and Barlow, used under the SIL Open Font License 1.1
 (see game/fonts).
+
+Characters from the Danganronpa series belong to Spike Chunsoft. This is a
+non-commercial fan project.
 """)
 
 
@@ -69,11 +82,11 @@ define config.has_voice = True
 ## the player is at the main menu. This file will continue playing into the
 ## game, until it is stopped or another file is played.
 
-define config.main_menu_music = "audio/bgm_lastclass.wav"
+define config.main_menu_music = "audio/music/syntheticity.ogg"
 
 ## Transition from the splash screen into the main menu.
 
-define config.end_splash_transition = Fade(0.1, 0.0, 0.6, color="#ff1f6b")
+define config.end_splash_transition = Fade(0.1, 0.0, 0.6, color="#ff2e93")
 
 
 ## Transitions #################################################################
@@ -84,13 +97,13 @@ define config.end_splash_transition = Fade(0.1, 0.0, 0.6, color="#ff1f6b")
 
 ## Entering or exiting the game menu.
 
-define config.enter_transition = dissolve
-define config.exit_transition = dissolve
+define config.enter_transition = Dissolve(0.18)
+define config.exit_transition = Dissolve(0.18)
 
 
 ## Between screens of the game menu.
 
-define config.intra_transition = dissolve
+define config.intra_transition = Dissolve(0.12)
 
 
 ## A transition that is used after a game has been loaded.
@@ -128,10 +141,11 @@ define config.window_hide_transition = Dissolve(.2)
 
 ## Preference defaults #########################################################
 
-## Controls the default text speed. The default, 0, is infinite, while any other
-## number is the number of characters per second to type out.
+## Controls the default text speed. 0 is instant; any other number is the
+## number of characters per second to type out. Lines type out (with text blips,
+## see characters.rpy); players can make it instant in Preferences.
 
-default preferences.text_cps = 0
+default preferences.text_cps = 50
 
 
 ## The default auto-forward delay. Larger numbers lead to longer waits, with 0

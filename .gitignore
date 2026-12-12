@@ -58,3 +58,7 @@ Temporary Items
 *-dists/*
 # Ren'Py runtime cache
 **/game/cache/*
+
+# Source recordings downloaded by tools/make_audio.py
+tools/.cache/
+__pycache__/
