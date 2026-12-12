@@ -131,10 +131,11 @@ define config.window_hide_transition = Dissolve(.2)
 
 ## Preference defaults #########################################################
 
-## Controls the default text speed. The default, 0, is infinite, while any other
-## number is the number of characters per second to type out.
+## Controls the default text speed. 0 is instant; any other number is the
+## number of characters per second to type out. Lines type out (with text blips,
+## see characters.rpy); players can make it instant in Preferences.
 
-default preferences.text_cps = 0
+default preferences.text_cps = 50
 
 
 ## The default auto-forward delay. Larger numbers lead to longer waits, with 0

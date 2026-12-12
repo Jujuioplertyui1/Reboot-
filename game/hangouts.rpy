@@ -36,33 +36,7 @@ label ft_maki_2:
     return
 
 
-## Kaede ----------------------------------------------------------------------------
-label ft_kaede_1:
-    "Kaede was humming something soft and slow, her fingers tapping on her knee like it was a keyboard."
-    show kaede happy as ft_partner
-    kaede "Oh! [player_name]! Sorry, was I loud?"
-    h "No, it was nice. What was it?"
-    kaede "Clair de Lune. I hum it when I'm nervous. Which is... always, right now."
-    h "You seem so calm in front of everyone."
-    show kaede sad as ft_partner
-    kaede "That's the trick. If I look calm, maybe everyone else will be too. And then maybe I'll believe it."
-    show kaede happy as ft_partner
-    kaede "Thanks for sitting with me. It's easier when it's two people pretending."
-    return
-
-label ft_kaede_2:
-    show kaede happy as ft_partner
-    kaede "[player_name]! Can I ask you something weird?"
-    h "Weirder than \"why is our headmaster a TV\"?"
-    kaede "Ha. Okay, maybe not that weird."
-    show kaede neutral as ft_partner
-    kaede "Do you think we can all get out? All of us. Nobody left behind."
-    h "...Yeah. I do. I have to."
-    show kaede happy as ft_partner
-    kaede "Okay. Good. I needed to hear somebody else say it."
-    kaede "Then it's a promise. You and me, we keep everyone together. Deal?"
-    h "Deal."
-    return
+## Kaede: her five-scene route is in route_kaede.rpy.
 
 
 ## Miu ------------------------------------------------------------------------------

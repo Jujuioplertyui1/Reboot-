@@ -184,7 +184,7 @@ screen cast():
                         hbox:
                             spacing 10
                             text _("BOND") font FONT_UI size 17 color YELLOW yalign 0.5
-                            text hearts(best) size 24
+                            text hearts(best, available=ft_events(cur.tag)) size 24
                         for note in FT_NOTES.get(cur.tag, [ ])[:best]:
                             text "· " + note font FONT_BODY size 17 color PAPER substitute False
                         if not best:

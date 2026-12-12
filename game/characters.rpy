@@ -16,6 +16,9 @@
 ## (name_entry.rpy). A normal default, so it is saved with the game.
 default player_name = "Kamini"
 
+## Text blips on/off (Preferences > Effects).
+default persistent.text_blips = True
+
 
 init -1 python:
 
@@ -105,6 +108,31 @@ init -1 python:
     def speaker_callback(event, interact=True, name=None, **kwargs):
         if event == "begin":
             store.speaking = name
+        if not interact:
+            return
+        ## Text blips: a soft chatter in the speaker's voice while the line
+        ## types out (Preferences > Text Blips; volume = Voice Volume).
+        if event == "show_done":
+            v = VOICE_OF.get(name)
+            if (v and persistent.text_blips and preferences.text_cps
+                    and not renpy.is_skipping() and not preferences.self_voicing):
+                renpy.sound.play("audio/blip_%s.ogg" % v, channel="blip", loop=True)
+        elif event in ("slow_done", "end"):
+            renpy.sound.stop(channel="blip")
+
+    renpy.music.register_channel("blip", "voice", loop=True)
+
+    ## Blip voice for each speaker (files made by tools/make_audio.py).
+    ## Narration and inner thoughts are silent.
+    VOICE_OF = {
+        "kaede": "high", "miu": "high", "ibuki": "high", "sayaka": "high",
+        "toko": "mid", "sonia": "mid", "leon": "mid", "makoto": "mid", "mika": "mid",
+        "maki": "low", "hajime": "low", "fuyuhiko": "low", "daichi": "low",
+        "chiaki": "soft", "kyoko": "soft", "shuichi": "soft", "noa": "soft",
+        "mondo": "deep",
+        "player": "player",
+        "proctor": "robot",
+    }
 
 
     def cast_character(tag, **kwargs):

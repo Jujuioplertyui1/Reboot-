@@ -27,7 +27,8 @@ init -2 python:
     class Spot(object):
         """One clickable thing in a room. Static data, safe to keep in saves."""
 
-        def __init__(self, id, label, rect=None, img=None, pos=None, zoom=1.0, hint=None, hidden=False):
+        def __init__(self, id, label, rect=None, img=None, pos=None, zoom=1.0, hint=None, hidden=False,
+                figure=False, pose=0, shade=None):
             self.id = id
             self.label = label
             self.rect = rect        ## (x, y, w, h) for an area hotspot
@@ -36,6 +37,9 @@ init -2 python:
             self.zoom = zoom
             self.hint = hint        ## short line shown under the name on hover
             self.hidden = hidden    ## not shown or counted (e.g. unlocked later)
+            self.figure = figure    ## a classmate standing in the room (bgchars.rpy)
+            self.pose = pose        ## which of their room poses
+            self.shade = shade      ## draw the figure as a flat silhouette in this colour
 
     def visible_spots(spots):
         return [s for s in spots if not s.hidden]
@@ -109,7 +113,7 @@ transform spot_tag_in:
     easeout 0.12 alpha 1.0 yoffset 0
 
 
-screen investigate(spots, seen, title=_("INVESTIGATION"), hint=_("Click anything that looks worth a closer look."), exit=None, show_count=True, tip_top=False, count_label=_("EXAMINED")):
+screen investigate(spots, seen, title=_("INVESTIGATION"), hint=_("Click anything that looks worth a closer look."), exit=None, show_count=True, tip_top=False, count_label=_("EXAMINED"), room=None):
 
     modal True
     zorder 20
@@ -119,7 +123,31 @@ screen investigate(spots, seen, title=_("INVESTIGATION"), hint=_("Click anything
     ## The spots ---------------------------------------------------------------
     for s in visible_spots(spots):
 
-        if s.img is not None:
+        if getattr(s, "figure", False):
+            ## A classmate standing in the room (bgchars.rpy): a soft shadow at
+            ## their feet, an outline when hovered.
+            add contact_shadow(s) pos s.pos anchor (0.5, 0.5)
+            imagebutton:
+                idle At(spot_figure(s), figure_breathe(figure_phase(s.id)))
+                hover At(spot_figure(s, True), figure_breathe(figure_phase(s.id)))
+                pos s.pos anchor (0.5, 1.0)
+                focus_mask True
+                hovered SetScreenVariable("tip", s)
+                unhovered SetScreenVariable("tip", None)
+                hover_sound "audio/sfx_hover.wav"
+                activate_sound "audio/sfx_select.wav"
+                action Return(s.id)
+                at figure_hover_lift
+
+            ## Just a tick over their head (their name is on hover): rooms can
+            ## be crowded, and full name tags would pile up.
+            if s.id in seen:
+                frame:
+                    style "spot_tag"
+                    pos (s.pos[0], max(70, s.pos[1] - int(FIGURE_REF_H * s.zoom) - 8)) anchor (0.5, 1.0)
+                    text "{font=[FONT_SYMBOL]}✓{/font}" style "spot_tag_text" substitute True
+
+        elif s.img is not None:
             ## A clickable picture (a classmate, a prop), anchored bottom-centre.
             imagebutton:
                 idle Transform(spot_image(s), zoom=s.zoom)
@@ -194,6 +222,10 @@ screen investigate(spots, seen, title=_("INVESTIGATION"), hint=_("Click anything
                 alpha 0.0 xoffset 80
                 easeout 0.25 alpha 1.0 xoffset 0
             use juicy_button(exit, Return("exit"), primary=True)
+
+    ## Developer mode: drag where people stand in this room (bgchars.rpy).
+    if room and config.developer:
+        key "shift_K_p" action Show("stand_editor", room=room)
 
 
 style spot_tag is frame

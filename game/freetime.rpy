@@ -1,14 +1,17 @@
 ## freetime.rpy #################################################################
 ##
 ## Free Time: pick where to go on a clickable campus map, then click a classmate
-## in that room to spend time with them. Each hangout raises your bond with them
-## and unlocks a note about them. Nothing here is a multiple-choice menu.
+## standing in that room (bgchars.rpy) to walk over. They say hello, and you
+## decide whether to spend the time with them. Each hangout raises your bond and
+## unlocks a note about them. Nothing here is a multiple-choice menu.
 ##
 ##     call freetime(day=1, slots=2)
 ##
-## Hangout scenes live in hangouts.rpy as labels ft_<tag>_<level>
-## (ft_kaede_1, ft_kaede_2, ...). FT_EVENTS says how many exist per character.
-## Room objects (clickable props) are labels ftobj_<location>.
+## Hangout scenes are labels ft_<tag>_<level>: hangouts.rpy for most of the
+## cast, route_kaede.rpy for Kaede's route. FT_EVENTS says how many each
+## character has this chapter (FT_EVENT_COUNT overrides it per character).
+## A label ftgreet_<tag> replaces someone's one-line hello (FT_GREET).
+## Room objects (clickable props) are labels ftobj_<location>[_<name>].
 
 ## Bond levels for this save. tag -> number of hangouts seen.
 default ft_bond = {}
@@ -38,13 +41,21 @@ init -1 python:
             self.bg = bg            ## image name, e.g. "bg cafeteria"
             self.blurb = blurb      ## one line on the map card
             self.grid = grid        ## (column, row) on the campus map
-            self.prop = prop        ## Spot for a clickable object in the room
+            ## Spot(s) for clickable objects in the room. Ids start with "prop":
+            ## "prop" calls ftobj_<room>, "prop_piano" calls ftobj_<room>_piano.
+            if prop is None:
+                self.props = [ ]
+            elif isinstance(prop, (list, tuple)):
+                self.props = list(prop)
+            else:
+                self.props = [prop]
 
     FT_LOCATIONS = [
         FTLocation("classroom", _("CLASSROOM 1-A"), "bg classroom", _("Where you woke up."), (0, 0),
             Spot("prop", _("Blackboard"), rect=(376, 116, 528, 230), hint=_("Someone's been writing on it again."))),
         FTLocation("hall", _("AUDITORIUM"), "bg hall", _("The headmaster's stage."), (1, 0),
-            Spot("prop", _("Giant screen"), rect=(430, 110, 420, 250), hint=_("Dark. For now."))),
+            [Spot("prop", _("Giant screen"), rect=(430, 110, 420, 250), hint=_("Dark. For now.")),
+             Spot("prop_piano", _("Grand piano"), rect=(128, 398, 268, 98), hint=_("Stage left. Very black, very shiny."))]),
         FTLocation("cafeteria", _("CAFETERIA"), "bg cafeteria", _("Restocked every night. By whom?"), (2, 0),
             Spot("prop", _("Fridge"), rect=(1146, 156, 118, 288), hint=_("Humming suspiciously."))),
         FTLocation("library", _("LIBRARY"), "bg library", _("Quiet. Too quiet."), (0, 1),
@@ -102,8 +113,20 @@ init -1 python:
         "noa": [_("Has tried eleven ways into the academy network. So far."), _("The network here isn't jammed. It's a closed loop. Built for this.")],
     }
 
+    ## Hangouts per character this chapter, where it isn't FT_EVENTS, and the
+    ## room each of a route's scenes happens in (route files fill these in).
+    FT_EVENT_COUNT = { }
+    FT_ROUTE_ROOMS = { }
+
+    ## Hangout openings that stage themselves (no partner sprite popped in
+    ## before the scene starts).
+    FT_SELF_STAGED = set()
+
     def bond(tag):
         return store.ft_bond.get(tag, 0)
+
+    def ft_events(tag):
+        return FT_EVENT_COUNT.get(tag, FT_EVENTS)
 
     def hearts(level, total=None, available=None):
         """Bond track as text: filled hearts, open hearts for this chapter,
@@ -122,40 +145,54 @@ init -1 python:
 
     def freetime_assign(day, slot):
         """Who is where this slot. Seeded by the day and slot, so it's the same
-        every time you load the save."""
+        every time you load the save. Someone on a route waits in the room
+        where their next scene happens."""
         rng = renpy.random.Random(day * 31 + slot * 7 + 3)
         where = dict((l.id, [ ]) for l in FT_LOCATIONS)
+        pinned = set()
         for tag in sorted(FT_HAUNTS):
-            where[rng.choice(FT_HAUNTS[tag])].append(tag)
+            room = rng.choice(FT_HAUNTS[tag])
+            rooms = FT_ROUTE_ROOMS.get(tag)
+            if rooms and bond(tag) < min(len(rooms), ft_events(tag)):
+                room = rooms[bond(tag)]
+                pinned.add(tag)
+            where[room].append(tag)
         ## Keep rooms readable: at most five people in one place.
         for lid in where:
             while len(where[lid]) > 5:
-                tag = where[lid].pop()
+                movable = [t for t in where[lid] if t not in pinned]
+                if not movable:
+                    break
+                tag = movable[-1]
+                where[lid].remove(tag)
                 other = [h for h in FT_HAUNTS[tag] if h != lid][0]
                 where[other].append(tag)
         return where
 
     def room_spots(loc_id):
-        """The people (and one prop) you can click in a room."""
-        people = store.ft_where.get(loc_id, [ ])
-        count = len(people)
-        zoom = 0.62 if count <= 3 else 0.52
-        spots = [ ]
+        """The people standing in a room (and its props) you can click."""
         loc = FT_LOC[loc_id]
-        if loc.prop is not None:
-            spots.append(loc.prop)
-        for i, tag in enumerate(people):
-            x = int(1280 * (i + 1) / (count + 1))
-            e = CAST_BY_TAG[tag]
-            if bond(tag) >= FT_EVENTS:
+        spots = list(loc.props)
+        for tag, x, y in place_people(loc_id, store.ft_where.get(loc_id, [ ])):
+            if bond(tag) >= ft_events(tag):
                 hint = _("Bond maxed for now. Click to chat.")
             else:
-                hint = e.talent
-            spots.append(Spot(tag, e.name, img=tag, pos=(x, 770), zoom=zoom, hint=hint))
+                hint = CAST_BY_TAG[tag].talent
+            spots.append(figure_spot(tag, x, y, loc_id, hint=hint, pose=figure_pose(tag, store.ft_day)))
         return spots
 
     def maxed_tags():
-        return set(t for t in FT_HAUNTS if bond(t) >= FT_EVENTS)
+        return set(t for t in FT_HAUNTS if bond(t) >= ft_events(t))
+
+    def ft_greeting(tag):
+        line = FT_GREET.get(tag, "Hey, [player_name].")
+        return line
+
+    def ft_chat_line(tag):
+        line = FT_CHAT[tag]
+        if isinstance(line, (list, tuple)):
+            line = line[(store.ft_day * 2 + store.ft_slot) % len(line)]
+        return line
 
     def record_bond(tag):
         lvl = bond(tag)
@@ -205,26 +242,25 @@ label freetime_room:
     window hide
     call screen investigate(room_spots(ft_loc), maxed_tags(),
         title=ft_here.name,
-        hint=_("Click someone to spend time with them."),
+        hint=_("Click someone to go and talk to them."),
         exit=_("BACK TO MAP"),
-        show_count=False, tip_top=True)
+        show_count=False, tip_top=True, room=ft_loc)
 
     if _return == "exit":
         jump freetime_slot
 
-    if _return == "prop":
-        call expression "ftobj_" + ft_loc
+    if _return.startswith("prop"):
+        call expression "ftobj_" + ft_loc + _return[4:]
         jump freetime_room
 
     $ ft_pick = _return
 
     ## Bond maxed for this chapter: a quick chat, no time spent.
-    if bond(ft_pick) >= FT_EVENTS:
+    if bond(ft_pick) >= ft_events(ft_pick):
         call ft_chat(ft_pick)
         jump freetime_room
 
-    window hide
-    call screen ft_confirm(ft_pick)
+    call ft_approach(ft_pick)
     if not _return:
         jump freetime_room
 
@@ -234,12 +270,38 @@ label freetime_room:
     jump freetime_slot
 
 
+## Walk over to someone you clicked: the rest of the room stays where they are,
+## they say hello, and you decide whether to spend the time with them.
+## Returns True to hang out.
+label ft_approach(tag):
+
+    $ ft_people = room_spots(ft_loc)
+    show expression room_people(ft_people, exclude=tag, dim=0.25) as room_people
+    if renpy.has_label("ftgreet_" + tag):
+        call expression "ftgreet_" + tag
+    else:
+        show expression tag as ft_partner at pop_in(0.5)
+        with quick_dissolve
+        $ renpy.say(char_of(tag), ft_greeting(tag))
+
+    window hide
+    call screen ft_confirm(tag)
+    if _return:
+        return True
+
+    hide ft_partner
+    hide room_people
+    with quick_dissolve
+    return False
+
+
 ## Plays the next hangout scene with someone and raises the bond.
 label ft_hangout(tag):
 
     $ ft_level = bond(tag) + 1
     scene expression FT_LOC[ft_loc].bg
-    show expression tag as ft_partner at pop_in(0.5)
+    if (tag, ft_level) not in FT_SELF_STAGED:
+        show expression tag as ft_partner at pop_in(0.5)
     with pink_slash
 
     call expression "ft_%s_%d" % (tag, ft_level)
@@ -256,15 +318,41 @@ label ft_hangout(tag):
 
 ## One line, for when you've seen everything with someone this chapter.
 label ft_chat(tag):
+    show expression room_people(room_spots(ft_loc), exclude=tag, dim=0.25) as room_people
     show expression tag as ft_partner at pop_in(0.5)
     with quick_dissolve
-    $ renpy.say(char_of(tag), FT_CHAT[tag])
-    hide ft_partner with quick_dissolve
+    $ renpy.say(char_of(tag), ft_chat_line(tag))
+    hide ft_partner
+    hide room_people
+    with quick_dissolve
     return
+
+## What people say when you walk up to them (before you decide to hang out).
+define FT_GREET = {
+    "maki": "...What. If you're going to talk, talk.",
+    "miu": "Well, well. Come crawling to the genius for an audience? Smart move.",
+    "chiaki": "...Oh. Hi. I was just... paused. You can unpause me.",
+    "toko": "W-what do you want? I'm busy. With something private. Don't look at it.",
+    "ibuki": "[player_name]!! Perfect timing! Ibuki needs an audience for a song about soup!",
+    "sonia": "Ah, [player_name]! Do sit with me. I have many questions about ordinary school life.",
+    "sayaka": "Oh, hi! You look like you've got something on your mind. Want to talk?",
+    "kyoko": "[player_name]. Did you need something, or are you observing too?",
+    "leon": "Yo! You got good timing. I need an audience. Or a drummer. You drum?",
+    "mondo": "Oi. You lookin' for me?",
+    "makoto": "Oh, hey! I was just, uh... standing here. Want to hang out?",
+    "hajime": "Hey. You look about as lost as I feel. Want to compare notes?",
+    "fuyuhiko": "The hell you lookin' at? ...Fine. Say what you came to say.",
+    "shuichi": "Ah— [player_name]. Sorry, I was thinking. Did you need me for something?",
+    "mika": "You're standing in my footwork lane. ...Kidding. Mostly.",
+    "daichi": "[player_name]! You hungry? Don't answer that. You're hungry.",
+    "noa": "Network's still dead. You here to talk, or to stand there?",
+}
 
 define FT_CHAT = {
     "maki": "...You again. Fine. Sit if you want.",
-    "kaede": "Thanks for hanging out earlier. It really helped.",
+    "kaede": ["Roll call: everyone's still here. {font=DejaVuSans.ttf}♪{/font} ...Sorry. I'm going to keep saying that.",
+              "If you hear humming through the wall tonight, that's me. Sorry in advance.",
+              "Count me in again tomorrow, okay? One, two, three, four."],
     "miu": "Back for more genius? Get in line, there's like zero people in it.",
     "chiaki": "...Mm. Player two. Hi.",
     "toko": "I-I'm writing. Stop hovering. ...You can stay, I suppose.",
@@ -301,6 +389,24 @@ label ftobj_classroom:
 label ftobj_hall:
     "The giant screen above the stage is dark. In the reflection, the seats look full."
     "I turned around. They were empty."
+    return
+
+## The grand piano changes as Kaede's route goes on (route_kaede.rpy).
+label ftobj_hall_piano:
+    if bond("kaede") < 3:
+        "A concert grand, black and polished enough to see my face in. A padlock as big as my fist hangs through the lid."
+        if bond("kaede") >= 1:
+            thought "Kaede's very expensive table. There are faint fingerprints all along the lid, in two neat rows."
+        else:
+            thought "Who locks a piano?"
+    else:
+        "The padlock is gone. The lid stays propped open now, like the piano is waiting for someone."
+        "I pressed one key, very gently."
+        play sound piano_a4
+        thought "A. Perfect. Somebody's still tuning it at night. I tried not to think about who."
+        if bond("kaede") >= 5:
+            "On the music stand: a sheet of staff paper in Kaede's handwriting. ROLL CALL. Nineteen notes."
+            "Under the last one, in pencil, very small: my name."
     return
 
 label ftobj_cafeteria:
@@ -501,7 +607,7 @@ screen ft_confirm(tag):
                 text ce.talent font FONT_UI size 21 color ce.color
                 hbox:
                     spacing 12
-                    text hearts(bond(tag)) size 32
+                    text hearts(bond(tag), available=ft_events(tag)) size 32
                     text _("BOND") font FONT_UI size 18 color PAPER_DIM yalign 0.5
                 null height 12
                 hbox:
@@ -548,7 +654,15 @@ screen bond_up(tag, level):
                 at slam_in(3.0, 0.15)
 
             text ce.name.upper() font FONT_DISPLAY size 40 color PAPER xalign 0.5
-            text hearts(level) size 46 xalign 0.5 at bond_heart_pop
+            text hearts(level, available=ft_events(tag)) size 46 xalign 0.5 at bond_heart_pop
+
+            if FT_ROUTE_ROOMS.get(tag) and level >= ft_events(tag):
+                frame:
+                    xalign 0.5
+                    background ui_frame("chip", (14, 6, 14, 6), YELLOW)
+                    padding (24, 2, 24, 4)
+                    at slide_in_stagger(0.5, 0)
+                    text _("ROUTE COMPLETE") font FONT_UI size 20 color INK
 
             null height 6
             frame:

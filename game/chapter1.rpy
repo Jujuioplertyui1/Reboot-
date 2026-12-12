@@ -122,7 +122,7 @@ label ch1_day1_meeting:
     show kyoko at spr_right
     with quick_dissolve
 
-    kaede "Okay! Is everyone here? Good. Kyoko, you went furthest yesterday. What did you find?"
+    kaede "Okay! Is everyone here? Mondo, sit down, the chair didn't do anything to you. Kyoko, you went the furthest yesterday. What did you find?"
 
     kyoko "The front entrance is sealed with a vault door. Every window has plates. The stairs to the second floor are shuttered."
 
@@ -133,8 +133,8 @@ label ch1_day1_meeting:
 
     n "No signal anywhere. No wi-fi. Nothing."
 
-    show kaede sad
-    kaede "So we're really stuck."
+    show kaede worried
+    kaede "So we're really, actually stuck."
 
     hide noa
     show daichi happy at spr_center
@@ -175,10 +175,10 @@ label ch1_day1_meeting:
     show kaede neutral at spr_left
     with quick_dissolve
 
-    kaede "...Ignore that last part."
+    kaede "...Okay. Let's all just ignore that last part."
 
     show kaede happy
-    kaede "But he's not wrong about one thing. We should get to know each other. If we actually trust each other, nobody's going to fall for his game."
+    kaede "But he's right about one thing, and I hate that he is. We should get to know each other. If we actually trust each other, his little game doesn't work."
 
     kaede "So let's spend some time together today. All of us. Deal?"
 
@@ -203,6 +203,8 @@ label ch1_day1_night:
     p "It is now 10:00 PM! Night hours have begun. The cafeteria and gym are now locked. Sweet dreams! Or not! Ah-hah-hah!"
     hide proctor with flash_pink
 
+    call kaede_night_1
+
     "I lay in the dark and replayed the day. The names. The faces. The jokes that didn't quite land."
 
     thought "It's been one day. It already feels like a month."
@@ -223,7 +225,7 @@ label ch1_day1_night:
 
     mondo "I tried the vault door again last night. Didn't even scratch it."
 
-    kaede "Mondo! It's night hours. You could've gotten hurt."
+    kaede "Mondo! That was during night hours! You could've gotten hurt!"
 
     mondo "Better me than somebody who can't take a hit."
 
@@ -243,6 +245,8 @@ label ch1_day1_night:
     hide chiaki
     show kaede neutral
     kaede "Okay. Same as yesterday. Stay in pairs, keep talking to each other. We're stronger together."
+
+    call kaede_morning_2
 
     hide kaede with quick_dissolve
 
@@ -264,6 +268,8 @@ label ch1_day2_night:
     "Somewhere down the corridor, a door clicked shut. Then another."
 
     thought "Everyone's locking up. Good. ...Right?"
+
+    call kaede_night_2
 
     scene black with eyes_close
     $ renpy.pause(0.8, hard=True)
@@ -333,7 +339,7 @@ label ch1_motive:
     p "So I've prepared a little gift for each of you. Check your e-Handbooks!"
 
     play sound sfx_chime
-    "Eighteen tablets chimed at once. A new page had appeared. REPORT CARD."
+    "Nineteen tablets chimed at once. A new page had appeared. REPORT CARD."
 
     show proctor laugh
     p "Inside: one secret. The one thing about you that you'd least like the world to know!"
@@ -383,9 +389,11 @@ label ch1_motive:
 
     hide kyoko with quick_dissolve
 
+    call kaede_after_motive
+
     thought "Forty-eight hours."
 
-    thought "Eighteen secrets. One way out. And a classmate who now has a very good reason to rewrite someone's ending."
+    thought "Nineteen secrets. One way out. And a classmate who now has a very good reason to rewrite someone's ending."
 
     stop music fadeout 1.5
     scene black with slow_fade

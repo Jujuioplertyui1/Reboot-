@@ -9,11 +9,18 @@
 ##   e.g.        images/characters/maki/maki_angry.png
 ## and restart the game. Tags are listed in characters.rpy. Expressions:
 ##   neutral happy sad angry shocked smug blush despair
-## A missing expression falls back to that character's neutral art, and
-## missing neutral art falls back to a flat silhouette in the character's
-## colour with their name on it, so the game never crashes on missing art.
-## Sprites are anchored bottom-centre; ~520-620 px wide and ~700-760 px tall
-## at 1280x720 looks right. Keep them as trimmed PNGs.
+## (also accepted: idle = neutral, embarrassed / flustered / shy = blush,
+## smile = happy, worried = sad, surprised = shocked, annoyed = angry).
+## The easy way to make one from a flat-background drawing:
+##   python3 tools/cutout.py Kaede_sad.png kaede sad
+## It removes the background and frames it like the others (600x760, head at
+## the top, cut below the knees). Room poses ("bg characters") are in
+## bgchars.rpy.
+##
+## A missing expression uses ART_STANDINS below (the closest face that
+## character does have), then their neutral art, then a flat silhouette in
+## their colour with their name on it, so the game never crashes on missing
+## art. Sprites are anchored bottom-centre.
 ##
 ## Using them
 ## ----------
@@ -31,6 +38,22 @@
 ## Narration and inner thoughts leave everyone bright.
 
 define EXPRESSIONS = ("neutral", "happy", "sad", "angry", "shocked", "smug", "blush", "despair")
+
+## Other names for the same faces, so art named the way you think of it works.
+define EXPRESSION_ALIASES = {
+    "idle": "neutral", "smile": "happy",
+    "embarrassed": "blush", "flustered": "blush", "shy": "blush", "nervous": "blush",
+    "worried": "sad", "surprised": "shocked", "annoyed": "angry",
+}
+
+## Until someone has art for a face, show the closest one they do have.
+## (A real file always wins: add kaede_sad.png and `kaede sad` uses it.)
+define ART_STANDINS = {
+    ## Kaede has idle (neutral) and embarrassed (blush). The embarrassed one
+    ## is a strained, nervous smile, which reads right for worried or upset.
+    "kaede": {"happy": "neutral", "smug": "neutral", "sad": "blush", "despair": "blush",
+              "shocked": "blush", "angry": "blush"},
+}
 
 ## Who is talking right now (a cast tag, "player", or None). Set by the
 ## Character callback in characters.rpy. Saved, so rollback restores it.
@@ -75,6 +98,18 @@ init 1 python:
             return True
         return bool(entry and entry.legacy and renpy.loadable(entry.legacy))
 
+    def art_expression(tag, expression):
+        """The expression whose art is actually used for tag/expression."""
+        e = EXPRESSION_ALIASES.get(expression, expression)
+        standins = ART_STANDINS.get(tag, { })
+        seen = set()
+        while e and e not in seen:
+            seen.add(e)
+            if sprite_file(tag, e):
+                return e
+            e = standins.get(e)
+        return "neutral"
+
     def sprite_raw(tag, expression="neutral"):
         """
         The plain sprite (no bob, no dimming) for tag/expression, resolving the
@@ -82,7 +117,7 @@ init 1 python:
         """
         if not isinstance(tag, str):
             return tag
-        f = sprite_file(tag, expression) or sprite_file(tag, "neutral")
+        f = sprite_file(tag, art_expression(tag, expression)) or sprite_file(tag, "neutral")
         if f:
             return f
         entry = CAST_BY_TAG.get(tag)
@@ -101,6 +136,8 @@ init 1 python:
     _FOCUS_TIME = 0.18      ## seconds to dim / brighten
     _BOB_PERIOD = 4.6       ## seconds per breath
     _BOB_HEIGHT = 4.0       ## pixels
+    _HOP_TIME = 0.22        ## a small hop when someone starts talking
+    _HOP_HEIGHT = 9.0
 
     class SpriteLive(object):
 
@@ -118,8 +155,18 @@ init 1 python:
             target = self.target()
             last_st = getattr(trans, "_rb_st", None)
             level = getattr(trans, "_rb_level", None)
+
+            ## Hop when the line passes to this character (not on first show,
+            ## and not when they keep talking).
+            speaker = store.speaking
+            last_speaker = getattr(trans, "_rb_speaker", speaker)
+            if level is not None and speaker == self.tag and last_speaker != self.tag:
+                trans._rb_hop = st
+            trans._rb_speaker = speaker
+
             if level is None or last_st is None or st < last_st:
                 level = target
+                trans._rb_hop = None
             else:
                 step = (st - last_st) / _FOCUS_TIME
                 if level < target:
@@ -135,7 +182,11 @@ init 1 python:
             moving = level != target
             if persistent.idle_motion:
                 t = (st + self.phase) / _BOB_PERIOD
-                trans.yoffset = int(round(-_BOB_HEIGHT * (0.5 - 0.5 * math.cos(t * 2 * math.pi))))
+                y = -_BOB_HEIGHT * (0.5 - 0.5 * math.cos(t * 2 * math.pi))
+                hop = getattr(trans, "_rb_hop", None)
+                if hop is not None and st - hop < _HOP_TIME:
+                    y -= _HOP_HEIGHT * math.sin(math.pi * (st - hop) / _HOP_TIME)
+                trans.yoffset = int(round(y))
                 moving = True
             else:
                 trans.yoffset = 0
@@ -144,7 +195,7 @@ init 1 python:
 
     def define_sprites(tag):
         """Defines `tag`, `tag neutral`, `tag happy`, ... for one cast member."""
-        for e in EXPRESSIONS:
+        for e in EXPRESSIONS + tuple(EXPRESSION_ALIASES):
             renpy.image((tag, e), At(sprite_raw(tag, e), Transform(function=SpriteLive(tag))))
         ## `show maki` with no expression = neutral.
         renpy.image(tag, At(sprite_raw(tag, "neutral"), Transform(function=SpriteLive(tag))))

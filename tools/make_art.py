@@ -320,6 +320,7 @@ def bg_hall():
     # podium
     d.polygon(S(600, 360, 680, 360, 690, 430, 590, 430), fill=(40, 24, 30, 255))
     d.ellipse(S(628, 378, 652, 402), fill=PINK + (255,))
+    grand_piano(d)
     # spotlight cones
     for cx in (360, 920):
         d.polygon(S(cx - 20, 0, cx + 20, 0, cx + 160, 430, cx - 160, 430), fill=(255, 220, 235, 14))
@@ -332,6 +333,89 @@ def bg_hall():
     im = Image.alpha_composite(im, down(l))
     im = Image.alpha_composite(im, halftone(W, H, PINK, W / 2, H * 0.3, 700, step=18, max_r=3, alpha=50))
     out("images/bg/hall.png", vignette(scanlines(noise(im, 8), 20), 0.85))
+
+
+def grand_piano(d, x=176, floor=492):
+    """A grand piano in profile, lid closed, stage left (Kaede's route)."""
+    body = (20, 17, 24, 255)
+    rim = (92, 84, 104, 255)
+    # bench
+    d.rectangle(S(x - 42, floor - 40, x - 6, floor - 32), fill=body, outline=rim, width=SS)
+    for lx in (x - 38, x - 12):
+        d.rectangle(S(lx, floor - 32, lx + 4, floor), fill=body)
+    # legs
+    for lx in (x + 16, x + 176):
+        d.polygon(S(lx, floor - 46, lx + 12, floor - 46, lx + 9, floor, lx + 3, floor), fill=body)
+    # case: straight keyboard end on the left, curved tail on the right
+    d.rounded_rectangle(S(x, floor - 74, x + 150, floor - 44), 4 * SS, fill=body)
+    d.ellipse(S(x + 110, floor - 76, x + 214, floor - 42), fill=body)
+    # closed lid edge + rim light
+    d.line(S(x + 2, floor - 74, x + 170, floor - 74), fill=rim, width=2 * SS)
+    d.arc(S(x + 110, floor - 76, x + 214, floor - 42), 270, 360, fill=rim, width=2 * SS)
+    # keyboard lip and a hint of keys
+    d.rectangle(S(x - 8, floor - 66, x + 4, floor - 56), fill=(225, 220, 210, 255))
+    d.rectangle(S(x - 8, floor - 66, x + 4, floor - 63), fill=(30, 28, 34, 255))
+    # music stand
+    d.polygon(S(x + 18, floor - 74, x + 40, floor - 96, x + 46, floor - 94, x + 26, floor - 74), fill=body, outline=rim)
+
+
+def figure_placeholder():
+    """
+    Full-body stand-in for a room figure ("bg character") without art: a white
+    mannequin the game tints in the character's colour. 220x640, feet on the
+    bottom edge, like the cut-out room figures from tools/cutout.py.
+    """
+    w, h = 220, 640
+    k = 4
+    m = Image.new("L", (w * k, h * k), 0)
+    d = ImageDraw.Draw(m)
+
+    def P(*v):
+        return [c * k for c in v]
+
+    cx = w / 2
+    # head + hair volume
+    d.ellipse(P(cx - 40, 16, cx + 40, 110), fill=255)
+    d.ellipse(P(cx - 46, 8, cx + 46, 88), fill=255)
+    # neck
+    d.rectangle(P(cx - 11, 100, cx + 11, 138), fill=255)
+    # torso: sloped shoulders -> waist -> hips
+    d.polygon(P(cx - 14, 128, cx + 14, 128, cx + 46, 146, cx + 44, 200, cx + 30, 272,
+                cx + 40, 326, cx - 40, 326, cx - 30, 272, cx - 44, 200, cx - 46, 146), fill=255)
+    for s in (-1, 1):
+        # shoulder cap
+        d.ellipse(P(cx + s * 46 - 14, 138, cx + s * 46 + 14, 166), fill=255)
+        # arm, hanging slightly away from the body
+        d.polygon(P(cx + s * 46 - 9, 150, cx + s * 46 + 9, 150, cx + s * 58 + 7, 318, cx + s * 58 - 7, 318), fill=255)
+        d.ellipse(P(cx + s * 58 - 10, 308, cx + s * 58 + 10, 338), fill=255)
+    # hips
+    d.polygon(P(cx - 40, 318, cx + 40, 318, cx + 44, 372, cx - 44, 372), fill=255)
+    # legs with a gap
+    for s in (-1, 1):
+        xa = cx + s * 20
+        d.polygon(P(xa - 18, 366, xa + 16, 366, xa + s * 3 + 9, 610, xa + s * 3 - 9, 610), fill=255)
+        d.ellipse(P(xa + s * 7 - 17, 604, xa + s * 7 + 17, 638), fill=255)
+    m = m.resize((w, h), Image.LANCZOS)
+
+    # Shade: soft top-to-bottom falloff and a darker rim so the shape reads
+    # once it's tinted.
+    a = np.asarray(m).astype(np.float64) / 255.0
+    eroded = np.asarray(m.filter(ImageFilter.MinFilter(7))).astype(np.float64) / 255.0
+    grad = np.linspace(1.0, 0.82, h)[:, None]
+    lum = np.clip(grad * (0.72 + 0.28 * eroded), 0, 1) * 255
+    rgba = np.dstack([lum, lum, lum, a * 255]).astype(np.uint8)
+    out("images/characters/_placeholder/figure.png", Image.fromarray(rgba, "RGBA"))
+
+
+def contact_shadow():
+    """Soft oval shadow that grounds a room figure's feet."""
+    w, h = 256, 72
+    y, x = np.ogrid[:h, :w]
+    d = np.sqrt(((x - w / 2 + 0.5) / (w / 2)) ** 2 + ((y - h / 2 + 0.5) / (h / 2)) ** 2)
+    a = np.clip(1.0 - d, 0, 1) ** 1.6 * 170
+    rgba = np.zeros((h, w, 4), np.uint8)
+    rgba[..., 3] = a.astype(np.uint8)
+    out("images/fx/contact_shadow.png", Image.fromarray(rgba, "RGBA"))
 
 
 def card_bg():
@@ -491,6 +575,8 @@ def main():
     silhouette("mika", hair_ponytail, extra_foil, body=(26, 22, 34))
     silhouette("daichi", hair_spiky, extra_toque, body=(30, 24, 22))
     silhouette("noa", hair_bob, extra_headphones, body=(20, 24, 34))
+    figure_placeholder()
+    contact_shadow()
     for mood in ("normal", "laugh", "angry"):
         proctor(mood)
     mm_button_hover()

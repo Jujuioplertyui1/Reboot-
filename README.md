@@ -26,17 +26,20 @@ announces that there is only one way out.
 * **Prologue** (`game/script.rpy`), about 20 minutes:
   * the academy gate, then a glitch-out and eyes-closing blackout
   * waking up in the sealed classroom: click the windows, blackboard, camera, monitor and your desk. PROCTOR's announcement interrupts after three, then the way out opens.
-  * the corridor, then the auditorium: Mika, Daichi and Noa, then a clickable crowd of fifteen classmates to introduce yourself to, each with a freeze-frame **intro card**
+  * the corridor, then the auditorium: Mika, Daichi and Noa, then the fifteen other classmates standing around the hall as silhouettes. Click one to introduce yourself (freeze-frame **intro card**); they stay in full colour once you've met.
   * PROCTOR's reveal of the "one way to graduate", Mondo's outburst, the e-Handbook rules, and the class deciding to stick together
 * **Chapter 1: EXTRACURRICULAR** (`game/chapter1.rpy`):
   * Day 1: a clickable dorm room (e-Handbook, door nameplate, ...), the first morning meeting, PROCTOR declaring Free Time
   * three days of **Free Time** with short story beats each morning and night
   * the first motive: everyone's secret "Report Card", and the player's own unsettling one
-* **Free Time** (`game/freetime.rpy`, `game/hangouts.rpy`): a clickable **campus map** (6 rooms, each showing who's there), rooms where you click a classmate to hang out, a "Spend time with...?" card, **BOND UP** cards with hearts and a note about them. 36 hangout scenes (two per classmate), clickable props in every room, and a short chat with anyone you've maxed out. Bonds show in **Extras > Cast**.
+* **Free Time** (`game/freetime.rpy`, `game/hangouts.rpy`): a clickable **campus map** (6 rooms, each showing who's there), rooms where classmates stand around (see below). Click one to walk over: they say hello, then a "Spend time with...?" card. **BOND UP** cards show hearts and a note about them. Two hangout scenes for each classmate (five for Kaede), clickable props in every room, and a short chat with anyone you've maxed out. Bonds show in **Extras > Cast**.
+* **Kaede's route** (`game/route_kaede.rpy`), talk only for now: five Free Time scenes, each in a set room (she waits where her next scene happens), building to "Roll Call", a short piano piece she writes for the class: nineteen notes, one per student. Chapter 1 has small beats that change with your bond: a note under your door, a goodnight through it, a look across the table, and what she does when the motive hits.
+* **Background characters** (`game/bgchars.rpy`): classmates stand in rooms full-body, sized by perspective from where their feet are. Hover one to outline them, click to walk over; everyone else stays in the room, dimmed, while you talk. Real room art if the character has it (`<tag>_bg.png`), otherwise a mannequin in their colour.
 * **Shared effects** (`game/fx.rpy`): transforms (`slam_in`, `glitch_loop`, `glitch_once`, speed lines), transitions (`pink_slash`, `glitch_cut`, `shock_shake`, pink/white flashes, diagonal wipe, eyes open/close), one-call effects (`$ shock()`, `$ splat()` / `call ink_splat`, `$ glitch()`) and reusable screens (`chapter_card`, `intro_card`, `big_statement`, `writing`).
 * **Pop-art-noir UI** (`game/theme.rpy`, `game/screens.rpy`): the palette and fonts are defined once in `theme.rpy`. The rest of the UI is built from white masks in `game/gui/ui/` that are tinted with that palette at runtime. It has an angular dialogue slab with a halftone texture, a nameplate tab in each speaker's colour, slanted choice buttons that shake on hover, and game menus with a diagonal pink slab and a torn-paper edge. Buttons tilt, flash and tick on hover.
 * **Cast** (`game/characters.rpy`): 15 Danganronpa characters plus the three Hollow Spire originals. Each has a name colour, a nameplate colour, a talent and a profile blurb. **Extras > Cast** shows the portrait grid and profiles.
-* **Sprites** (`game/sprites.rpy`): an expression system with a safe placeholder, placement presets, an idle bob, and dimming for anyone who isn't speaking.
+* **Sprites** (`game/sprites.rpy`): an expression system with a safe placeholder, placement presets, an idle bob, dimming for anyone who isn't speaking, and a small hop when the line passes to someone. Expression aliases (`idle`, `embarrassed`, `worried`, ...) and stand-ins let a script ask for faces a character doesn't have art for yet.
+* **Text blips** (`game/characters.rpy`): typewriter text (50 characters a second by default) with a short voice blip per character, pitched to suit them. Toggle in **Preferences > Text Blips**; volume follows Voice Volume. Blips stop while skipping and with self-voicing.
 * **Truth Bullet debate scaffold** (`game/debate.rpy`): scrolling statements with weak points, a bullet chamber, a transcript panel and hit/miss effects. There is a playable demo in **Extras**.
 
 ## Running it
@@ -48,7 +51,9 @@ announces that there is only one way out.
 
 * **A clickable room**: a list of `Spot(id, label, rect=(x, y, w, h))`, then `call screen investigate(SPOTS, seen_set, exit=...)` in a loop. It returns the clicked id (or `"exit"`). See `prologue_investigate` in `script.rpy`.
 * **A Free Time day**: `call freetime(day, slots)`.
-* **A new hangout**: write `label ft_<tag>_3:` in `hangouts.rpy`, add a third line to that character's `FT_NOTES`, and raise `FT_EVENTS` to 3.
+* **A new hangout**: write `label ft_<tag>_3:` in `hangouts.rpy`, add a third line to that character's `FT_NOTES`, and raise `FT_EVENTS` to 3 (or `FT_EVENT_COUNT["<tag>"] = 3` for one person).
+* **A character route**: copy `route_kaede.rpy`. It sets the scene count (`FT_EVENT_COUNT`), the room each scene happens in (`FT_ROUTE_ROOMS`) and the notes, and has the scenes (`ft_<tag>_1` ...), an optional hello that changes with the bond (`ftgreet_<tag>`) and story beats you `call` from a chapter.
+* **Where people stand**: `ROOM_STANDS` in `bgchars.rpy` lists each room's spots (feet positions; size is automatic). In developer mode, press **Shift+P** in a Free Time room to drag the spots around and print the new list.
 
 ## Placeholder art and audio
 
@@ -60,6 +65,7 @@ python3 tools/make_art.py   # prologue backgrounds, silhouettes, PROCTOR, main-m
 python3 tools/make_rooms.py # Chapter 1 rooms: dorm, corridor, cafeteria, library, gym, garden
 python3 tools/make_ui.py    # UI masks (dialogue box, buttons, menus), splatters, placeholder sprite
 python3 tools/make_sfx.py   # sound effects + a 16-second menu loop (WAV)
+python3 tools/make_audio.py # text blips, a piano note, Kaede's "Roll Call" (OGG; needs ffmpeg)
 ```
 
 The UI masks are white shapes, and Ren'Py tints them with the palette in
@@ -78,16 +84,29 @@ Drop PNGs into `game/images/characters/<tag>/<tag>_<expression>.png`, e.g.
 
 To use real art, replace any PNG with a new one of the same name and size. Sprites are anchored bottom-centre, so a taller or wider sprite also works.
 
+**From a drawing on a flat background** (any colour), `tools/cutout.py` removes the background, keeps soft edges, and frames the result. It also keeps a copy of the original in `art/source/`:
+
+```bash
+python3 tools/cutout.py Kaede_idle.png kaede neutral        # talk sprite: 600x760, head near the top
+python3 tools/cutout.py Embrassed_kaede1.png kaede blush
+python3 tools/cutout.py Background_kaede_1.png kaede bg     # room figure: full body, 640px tall
+```
+
+* Extra room poses are `bg2`, `bg3`, ...; the game picks one per day.
+* Names like `idle`, `embarrassed`, `shy`, `smile`, `worried` and `surprised` are aliases for the eight expressions (see `EXPRESSION_ALIASES` in `sprites.rpy`). `ART_STANDINS` says which face to use while one is missing (Kaede's "sad" shows her blush art for now).
+
 | File | What it is |
 | --- | --- |
 | `game/images/bg/*.png` | gate, classroom, hall, intro-card background, dorm, corridor, cafeteria, library, gym, garden. Clickable hotspots are placed on these layouts (`CLASSROOM_SPOTS`, `DORM_SPOTS`, `FT_LOCATIONS`), so move them if a replacement changes the composition. |
 | `game/images/char/*.png` | Mika, Daichi, Noa (620×720 silhouettes, used as their neutral art) |
-| `game/images/characters/<tag>/` | cast sprites (see above), plus `_placeholder/silhouette.png` |
+| `game/images/characters/<tag>/` | cast sprites (see above) and room figures (`<tag>_bg.png`), plus `_placeholder/silhouette.png` and `_placeholder/figure.png` (the room mannequin) |
+| `art/source/` | the original drawings the cut-outs were made from |
 | `game/gui/ui/*.png` | white UI masks, tinted at runtime |
 | `game/images/proctor/*.png` | PROCTOR: `normal`, `laugh`, `angry` |
 | `game/images/mm/*.png` | main-menu backdrop, emblem, stripes, ticker, panel, button highlight |
 | `game/images/fx/*.png` | slash, speed lines, wipe masks |
 | `game/audio/*.wav` | SFX and `bgm_lastclass.wav` |
+| `game/audio/*.ogg` | text blips, `piano_a4`, `roll_call`, `roll_call_fragment` |
 
 ## Fonts
 

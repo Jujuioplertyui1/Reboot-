@@ -59,30 +59,29 @@ define CLASSROOM_SPOTS = [
     Spot("desk", _("Your desk"), rect=(672, 600, 190, 120), hint=_("The one you woke up on.")),
 ]
 
-## The other fifteen classmates, scattered around the Auditorium. Back row is
-## further away (smaller); front row is closer.
-define CROWD_BACK = ["leon", "sayaka", "mondo", "kyoko", "ibuki", "hajime", "sonia", "toko"]
-define CROWD_FRONT = ["miu", "makoto", "kaede", "fuyuhiko", "chiaki", "shuichi", "maki"]
+## The other fifteen classmates, standing around the Auditorium as room figures
+## (bgchars.rpy): two rows on the stage, and a group either side of the seats.
+## (x, y) is where their feet are. Laid out so nobody hides behind anybody.
+define CROWD = [
+    ("ibuki", 545, 452), ("hajime", 675, 452), ("sonia", 805, 452), ("toko", 935, 452),
+    ("leon", 480, 494), ("sayaka", 610, 494), ("mondo", 740, 494), ("kyoko", 870, 494),
+    ("fuyuhiko", 410, 590), ("makoto", 200, 600), ("miu", 90, 640), ("shuichi", 310, 650),
+    ("chiaki", 1010, 600), ("maki", 1220, 610), ("kaede", 1120, 650),
+]
+
+## People you haven't met yet are silhouettes until you say hello.
+define CROWD_SHADE = "#4a4358"
 
 init python:
 
-    def crowd_image(tag):
-        """A classmate as a crowd figure: real art if it exists, otherwise the
-        silhouette without its name label (you haven't met them yet)."""
-        if has_sprite_art(tag):
-            return sprite_raw(tag, "neutral")
-        return placeholder_sprite(tag, labels=False)
-
     def crowd_spots():
         spots = [ ]
-        for i, t in enumerate(CROWD_BACK):
-            spots.append(Spot(t, CAST_BY_TAG[t].name if t in met else "???",
-                img=crowd_image(t), pos=(100 + i * 154, 572), zoom=0.34,
-                hint=(CAST_BY_TAG[t].talent if t in met else _("Haven't met yet."))))
-        for i, t in enumerate(CROWD_FRONT):
-            spots.append(Spot(t, CAST_BY_TAG[t].name if t in met else "???",
-                img=crowd_image(t), pos=(150 + i * 163, 760), zoom=0.42,
-                hint=(CAST_BY_TAG[t].talent if t in met else _("Haven't met yet."))))
+        for t, x, y in CROWD:
+            known = t in met
+            spots.append(figure_spot(t, x, y, "hall",
+                label=(CAST_BY_TAG[t].name if known else "???"),
+                hint=(CAST_BY_TAG[t].talent if known else _("Haven't met yet.")),
+                shade=(None if known else CROWD_SHADE)))
         return spots
 
     def char_of(tag):
@@ -407,7 +406,7 @@ label prologue_meet:
 
     ## Click a classmate to introduce yourself. Everyone must be met before
     ## the ceremony begins.
-    if len(met) >= len(CROWD_BACK) + len(CROWD_FRONT):
+    if len(met) >= len(CROWD):
         jump prologue_ceremony
 
     window hide
@@ -416,11 +415,14 @@ label prologue_meet:
         hint=_("Click someone to introduce yourself."), tip_top=True, count_label=_("MET"))
 
     $ meet_tag = _return
+    ## Everyone else stays standing in the hall while you talk.
+    show expression room_people(crowd_spots(), exclude=meet_tag, dim=0.3) as room_people
     if meet_tag in met:
         call meet_again(meet_tag)
     else:
         $ met.add(meet_tag)
         call expression "meet_" + meet_tag
+    hide room_people
 
     jump prologue_meet
 
@@ -452,7 +454,7 @@ define MEET_AGAIN = {
     "toko": "W-what? Back again? Are you writing a biography?",
     "miu": "What, couldn't get enough of me? Can't blame ya.",
     "makoto": "Hang in there. Seriously. We'll figure it out.",
-    "kaede": "Let's all stick together, okay? That's the plan.",
+    "kaede": "Still here! Still sticking together. That's honestly the whole plan.",
     "fuyuhiko": "Tch. What now?",
     "chiaki": "...Mm. Still here. Still on the same save file.",
     "shuichi": "S-sorry. I'm still thinking.",
@@ -568,10 +570,13 @@ label meet_makoto:
 label meet_kaede:
     call meet_intro("kaede", "Let's work together. That's how we get out.")
     show kaede happy as meet_sprite
-    kaede "Hi! Kaede Akamatsu. I play piano. Like, a lot of piano."
-    kaede "You're [player_name]? Okay. Nice to meet you, [player_name]."
+    kaede "Hi! I'm Kaede Akamatsu. I play piano. Like, a {i}lot{/i} of piano."
+    kaede "And you're [player_name], right? I'm trying to learn everybody's name. I'm writing them all down."
+    h "You're writing them down?"
+    show kaede blush as meet_sprite
+    kaede "...In a notebook. It's colour-coded. Please don't make it weird."
     show kaede neutral as meet_sprite
-    kaede "I know this is scary. But I think if we all stay calm and talk to each other, we'll be okay."
+    kaede "I know this is scary. But if we all stay calm and keep talking to each other, I really think we'll be okay."
     thought "She sounds like she actually believes it. I want to believe it too."
     hide meet_sprite with quick_dissolve
     return
@@ -745,12 +750,12 @@ label prologue_aftermath:
     show kaede neutral at enter_left(0.18)
     with quick_dissolve
 
-    kaede "Okay. Everybody, listen."
+    kaede "Okay. Everybody. Listen to me for one second."
 
-    kaede "That's exactly what it wants. Us, scared of each other."
+    kaede "Ten minutes ago we were strangers, and now we're already scared of each other. That's exactly what it wants."
 
     show kaede happy
-    kaede "So let's not give it that. We look around, we compare notes, and we find a way out. Together."
+    kaede "So let's not give it that. We look around, we compare notes, and we find the way out. Together. All of us."
 
     hide fuyuhiko
     show kyoko at enter_right(0.82)
