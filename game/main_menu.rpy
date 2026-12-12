@@ -1,67 +1,71 @@
 ## main_menu.rpy ###############################################################
 ##
-## The custom title screen for REBOOT: Last Class Standing.
+## The title screen for REBOOT: Last Class Standing.
 ##
-## Layers, back to front:
-##   1. dark halftone backdrop
-##   2. a huge rotating emblem
-##   3. two tilted caution-stripe bands scrolling in opposite directions
-##   4. the slanted menu panel on the right
-##   5. the glitching REBOOT logo with RGB-split ghost copies
-##   6. menu items that slide in one after another, with a hover description
-##   7. a scrolling ticker band and footer
+## The academy at night, in layers that drift with the mouse (images/title/,
+## made by tools/make_bgs.py): sky, the academy with its glowing eye, fog, and
+## the gate up close. The logo and a plain menu column sit on the left.
 ##
 ## This replaces the stock `main_menu` screen from screens.rpy.
 
 default persistent.prologue_clear = False
 
-## Scrolling pieces ------------------------------------------------------------
+init python:
 
-image mm stripes scroll:
-    "images/mm/stripes.png"
+    class MouseParallax(object):
+        """Drifts a layer against the mouse, eased, `depth` px at the screen
+        edge. Nearer layers get a bigger depth."""
+
+        def __init__(self, depth):
+            self.depth = depth
+
+        def __call__(self, trans, st, at):
+            x, y = renpy.get_mouse_pos()
+            tx = -(x - 640) / 640.0 * self.depth
+            ty = -(y - 360) / 360.0 * self.depth * 0.45
+            cx = getattr(trans, "_px", tx)
+            cy = getattr(trans, "_py", ty)
+            cx += (tx - cx) * 0.06
+            cy += (ty - cy) * 0.06
+            trans._px, trans._py = cx, cy
+            trans.xoffset = cx
+            trans.yoffset = cy
+            return 0
+
+
+## Moving pieces -------------------------------------------------------------------
+
+image title fog near:
+    "images/title/fog.png"
     xoffset 0
-    linear 14.0 xoffset -1280
+    linear 46.0 xoffset -1280
     repeat
 
-image mm stripes scroll rev:
-    "images/mm/stripes.png"
+image title fog far:
+    "images/title/fog.png"
     xoffset -1280
-    linear 14.0 xoffset 0
+    linear 80.0 xoffset 0
     repeat
 
-## The ticker image is four copies of an 820 px unit (see tools/make_art.py).
-image mm ticker scroll:
-    "images/mm/ticker.png"
-    xoffset 0
-    linear 12.0 xoffset -820
-    repeat
-
-## Transforms ------------------------------------------------------------------
-
-transform mm_bg_in:
-    alpha 0.0
-    linear 0.6 alpha 1.0
-
-transform mm_emblem:
-    anchor (0.5, 0.5) pos (360, 330) alpha 0.0 zoom 1.4
-    easeout 1.0 alpha 0.18 zoom 1.0
+## The spire's eye: a slow pulse, and now and then a blink.
+transform title_eye:
+    anchor (0.5, 0.5) pos (640, 185) alpha 0.55 zoom 0.9
     block:
-        linear 60.0 rotate 360
+        ease 2.2 alpha 0.85 zoom 1.05
+        ease 2.2 alpha 0.55 zoom 0.9
         repeat
 
-transform mm_band(angle, y, delay=0.0):
-    rotate angle xalign 0.5 yanchor 0.5 ypos y alpha 0.0
-    pause delay
-    linear 0.4 alpha 1.0
+transform title_layer(depth, z=1.04):
+    anchor (0.5, 0.5) pos (640, 360) zoom z
+    function MouseParallax(depth)
 
-transform mm_panel_in:
-    xoffset 700
-    pause 0.2
-    easeout 0.45 xoffset 0
+transform title_in:
+    alpha 0.0
+    linear 0.8 alpha 1.0
 
 transform mm_logo_in:
-    alpha 0.0 zoom 2.6
-    pause 0.35
+    alpha 0.0 zoom 2.4
+    pause 0.3
     easein 0.18 alpha 1.0 zoom 1.0
     linear 0.04 zoom 1.03
     linear 0.06 zoom 1.0
@@ -81,94 +85,64 @@ transform mm_ghost(dx, rest):
     repeat
 
 transform mm_subtitle_in:
-    alpha 0.0 xoffset -120
-    pause 0.65
-    easeout 0.3 alpha 1.0 xoffset 0
+    alpha 0.0 xoffset -80
+    pause 0.55
+    easeout 0.25 alpha 1.0 xoffset 0
 
 transform mm_item_in(delay):
-    alpha 0.0 xoffset 260
+    alpha 0.0 xoffset -40
     pause delay
-    easeout 0.28 alpha 1.0 xoffset 0
+    easeout 0.22 alpha 1.0 xoffset 0
 
-## Applied to each button: nudges left, tilts and flashes while hovered.
 transform mm_item_hover:
-    matrixanchor (0.5, 0.5)
     on idle:
-        easein 0.12 xoffset 0 matrixtransform RotateMatrix(0.0, 0.0, 0.0) matrixcolor BrightnessMatrix(0.0)
+        easein 0.12 xoffset 0
     on hover:
-        matrixcolor BrightnessMatrix(0.6)
-        parallel:
-            easein 0.1 xoffset -26 matrixtransform RotateMatrix(0.0, 0.0, -2.5)
-        parallel:
-            linear 0.22 matrixcolor BrightnessMatrix(0.0)
+        easeout 0.1 xoffset 12
 
 transform mm_fade_in(delay=1.0):
     alpha 0.0
     pause delay
     linear 0.4 alpha 1.0
 
-transform mm_blink:
-    alpha 1.0
-    linear 0.6 alpha 0.25
-    linear 0.6 alpha 1.0
-    repeat
-
 transform mm_stamp:
-    rotate -12 alpha 0.0 zoom 2.0
-    pause 1.4
+    rotate -6 alpha 0.0 zoom 1.6
+    pause 1.2
     easein 0.15 alpha 1.0 zoom 1.0
+
 
 ## Styles ----------------------------------------------------------------------
 
 style mm_logo_text:
     font FONT_DISPLAY
-    size 200
+    size 132
     color PAPER
-    outlines [(5, INK, 0, 0)]
-    kerning 4
+    outlines [(4, INK, 0, 0)]
+    kerning 3
 
 style mm_button:
-    xsize 460
-    ysize 52
-    padding (0, 0, 0, 0)
-    hover_background ui_frame("nav", (24, 8, 24, 8), PINK, INK, offset=PAPER, offset_xy=(7, 5))
+    xsize 330
+    ysize 50
+    padding (22, 0, 22, 0)
+    background None
+    hover_background ui_frame("nav", (24, 8, 24, 8), PINK, INK, offset=INK, offset_xy=(6, 5))
     hover_sound "audio/sfx_hover.wav"
     activate_sound "audio/sfx_select.wav"
 
 style mm_button_text:
     font FONT_DISPLAY
-    size 38
+    size 34
+    kerning 1.5
     idle_color PAPER
     hover_color INK
     insensitive_color INK_3
-
-style mm_number_text:
-    font FONT_UI
-    size 26
-    idle_color PINK
-    hover_color INK
+    yalign 0.5
 
 style mm_small:
     font FONT_UI
-    size 22
-    color PAPER_DIM
-
-## Helper: one menu row ---------------------------------------------------------
-
-screen mm_item(num, label, action, desc, delay):
-    button:
-        style "mm_button"
-        action action
-        hovered SetScreenVariable("mm_desc", desc)
-        unhovered SetScreenVariable("mm_desc", "")
-        at mm_item_in(delay), mm_item_hover
-
-        hbox:
-            yalign 0.5
-            xoffset 0
-            spacing 18
-            text num style "mm_number_text" yalign 0.6 xminimum 50 textalign 1.0
-            text label style "mm_button_text" yalign 0.5
+    size 16
+    kerning 1
+    color "#a59e93aa"
 
 
 ## The screen ---------------------------------------------------------------------
@@ -177,99 +151,70 @@ screen main_menu():
 
     tag menu
 
-    ## Text the hovered item puts in the description bar.
-    default mm_desc = ""
-
-    add "images/mm/bg.png" at mm_bg_in
-    add "images/mm/emblem.png" at mm_emblem
-
-    ## Caution bands.
-    add "mm stripes scroll" at mm_band(-7, 70, 0.1)
-    add "mm stripes scroll rev" at mm_band(-7, 655, 0.2)
-
-    add "images/mm/panel.png" at mm_panel_in
-
-    ## Logo --------------------------------------------------------------------
+    ## The academy ---------------------------------------------------------------
     fixed:
-        pos (60, 150)
-        xysize (700, 250)
+        at title_in
+        add "images/title/sky.png" at title_layer(5)
+        add "images/title/glow.png" at title_layer(10), title_eye
+        add "images/title/academy.png" at title_layer(10)
+        fixed:
+            at title_layer(16)
+            add "title fog far" ypos 430 alpha 0.6
+        add "images/title/gate.png" at title_layer(26, 1.06)
+        fixed:
+            at title_layer(30, 1.06)
+            add "title fog near" ypos 500 alpha 0.9
+
+    add "images/title/shade.png"
+
+    ## Logo ----------------------------------------------------------------------
+    fixed:
+        pos (70, 64)
+        xysize (620, 220)
 
         fixed:
             at mm_logo_in
-            text "REBOOT" style "mm_logo_text" color CYAN at mm_ghost(-10, 2.8)
-            text "REBOOT" style "mm_logo_text" color PINK at mm_ghost(10, 2.8)
-            text "REBOOT" style "mm_logo_text" at glitch_loop(3.4)
+            text "REBOOT" style "mm_logo_text" color CYAN at mm_ghost(-8, 3.2)
+            text "REBOOT" style "mm_logo_text" color PINK at mm_ghost(8, 3.2)
+            text "REBOOT" style "mm_logo_text" at glitch_loop(4.0)
 
         frame:
-            pos (8, 238)
+            pos (6, 174)
             background Solid(PINK)
-            padding (16, 2, 22, 2)
+            padding (14, 0, 18, 2)
             at mm_subtitle_in
-            text "LAST CLASS STANDING" font FONT_DISPLAY size 40 color INK
+            text "LAST CLASS STANDING" font FONT_DISPLAY size 32 color INK kerning 1.5
 
-        text "— A TRIAL THRILLER —":
-            pos (12, 302)
-            font FONT_UI size 22 color PAPER_DIM kerning 6
-            at mm_fade_in(1.0)
-
-    ## Menu items --------------------------------------------------------------
+    ## Menu -------------------------------------------------------------------------
     $ last = renpy.newest_slot(r"\d+-\d+")
 
-    $ mm_items = [ (_("NEW GAME"), Start(), _("Enroll at Hollow Spire Academy. Attendance is mandatory.")) ]
+    $ mm_items = [ ]
     if last is not None:
-        $ mm_items.append((_("CONTINUE"), FileLoad(last, slot=True), _("Pick up where your last save left off.")))
-    $ mm_items.append((_("LOAD"), ShowMenu("load"), _("Open the save files.")))
-    $ mm_items.append((_("OPTIONS"), ShowMenu("preferences"), _("Text speed, volume, display, effects.")))
-    $ mm_items.append((_("EXTRAS"), ShowMenu("extras"), _("Cast profiles and the truth bullet demo.")))
-    $ mm_items.append((_("ABOUT"), ShowMenu("about"), _("Credits and licences.")))
+        $ mm_items.append((_("CONTINUE"), FileLoad(last, slot=True)))
+    $ mm_items.append((_("NEW GAME"), Start()))
+    $ mm_items.append((_("LOAD"), ShowMenu("load")))
+    $ mm_items.append((_("SETTINGS"), ShowMenu("preferences")))
+    $ mm_items.append((_("EXTRAS"), ShowMenu("extras")))
+    $ mm_items.append((_("ABOUT"), ShowMenu("about")))
     if renpy.variant("pc"):
-        $ mm_items.append((_("QUIT"), Quit(confirm=False), _("Leave the academy. If only it were that easy.")))
+        $ mm_items.append((_("QUIT"), Quit(confirm=False)))
 
     vbox:
-        pos (790, 160)
-        spacing 2
+        pos (62, 310)
+        spacing 4
 
         for mm_i, mm_it in enumerate(mm_items):
-            use mm_item("{:02d}".format(mm_i + 1), mm_it[0], mm_it[1], mm_it[2], 0.55 + 0.07 * mm_i)
+            textbutton mm_it[0]:
+                style "mm_button"
+                text_style "mm_button_text"
+                action mm_it[1]
+                at mm_item_in(0.45 + 0.05 * mm_i), mm_item_hover
 
-    ## Hover description -------------------------------------------------------
-    frame:
-        pos (740, 560)
-        xsize 520
-        background None
+    ## Footer --------------------------------------------------------------------
+    hbox:
+        pos (72, 690) yanchor 1.0
+        spacing 18
         at mm_fade_in(1.0)
-        if mm_desc:
-            text mm_desc:
-                font FONT_BODY size 22 color PAPER
-                at transform:
-                    alpha 0.0 xoffset 20
-                    easeout 0.15 alpha 1.0 xoffset 0
-        else:
-            text _("// SELECT AN OPTION"):
-                font FONT_DISPLAY size 24 color PINK
-                at mm_blink
-
-    ## "Prologue clear" stamp once the player has finished the intro.
-    if persistent.prologue_clear:
-        frame:
-            pos (470, 440)
-            background Solid("#00000000")
-            at mm_stamp
-            frame:
-                background Frame(Solid(PINK), 0, 0)
-                padding (14, 4, 14, 4)
-                text ("CHAPTER 1 CLEAR" if persistent.ch1_clear else "PROLOGUE CLEAR") font FONT_DISPLAY size 34 color INK
-
-    ## Ticker + footer ------------------------------------------------------------
-    frame:
-        ypos 690
-        xsize 1280 ysize 30
-        background Solid(INK + "d0")
-        padding (0, 0, 0, 0)
-        at mm_fade_in(0.8)
-        add "mm ticker scroll" ypos 1 alpha 0.6
-
-    text "v[config.version]  //  PLACEHOLDER ART & AUDIO":
-        pos (20, 14)
-        font FONT_UI size 18 color PAPER_DIM
-        at mm_fade_in(1.2)
+        text "v[config.version]" style "mm_small"
+        if persistent.prologue_clear:
+            text ("CHAPTER 1 CLEAR" if persistent.ch1_clear else "PROLOGUE CLEAR") style "mm_small" color YELLOW

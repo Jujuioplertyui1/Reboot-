@@ -250,7 +250,8 @@ transform slide_in_right(x=0.88):
     enter_right(x)
 
 ## A quick "jolt" for reactions:  show maki shocked at spr_left, jolt
+## (it hops from the presets' resting height, so the sprite lands where it was)
 transform jolt:
-    yoffset 0
-    easeout 0.06 yoffset -24
-    easein 0.12 yoffset 0
+    yoffset 40
+    easeout 0.06 yoffset 16
+    easein 0.12 yoffset 40

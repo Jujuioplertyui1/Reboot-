@@ -1,9 +1,12 @@
 ## freetime.rpy #################################################################
 ##
-## Free Time: pick where to go on a clickable campus map, then click a classmate
-## standing in that room (bgchars.rpy) to walk over. They say hello, and you
-## decide whether to spend the time with them. Each hangout raises your bond and
-## unlocks a note about them. Nothing here is a multiple-choice menu.
+## Free Time. You start each slot on the ground floor (bg lobby) and walk
+## through a door: classrooms, the auditorium, the cafeteria and so on. In a
+## room, the classmates spending their time there stand around (bgchars.rpy);
+## click one to walk over. They say hello, and you decide whether to spend the
+## time with them. Each hangout raises your bond and unlocks a note about them.
+## The dormitory door takes you to your room, where the bed lets you sit the
+## slot out.
 ##
 ##     call freetime(day=1, slots=2)
 ##
@@ -11,7 +14,10 @@
 ## cast, route_kaede.rpy for Kaede's route. FT_EVENTS says how many each
 ## character has this chapter (FT_EVENT_COUNT overrides it per character).
 ## A label ftgreet_<tag> replaces someone's one-line hello (FT_GREET).
-## Room objects (clickable props) are labels ftobj_<location>[_<name>].
+## Room objects are labels ftobj_<location>[_<name>].
+##
+## Rooms, doors and hotspots come from images/bg/layout.json, which
+## tools/make_bgs.py writes along with the backgrounds.
 
 ## Bond levels for this save. tag -> number of hangouts seen.
 default ft_bond = {}
@@ -35,35 +41,27 @@ define FT_SLOT_NAMES = [_("AFTERNOON"), _("EVENING"), _("LATE EVENING")]
 init -1 python:
 
     class FTLocation(object):
-        def __init__(self, id, name, bg, blurb, grid, prop=None):
+        def __init__(self, id, name, bg, props=()):
             self.id = id
             self.name = name
             self.bg = bg            ## image name, e.g. "bg cafeteria"
-            self.blurb = blurb      ## one line on the map card
-            self.grid = grid        ## (column, row) on the campus map
-            ## Spot(s) for clickable objects in the room. Ids start with "prop":
-            ## "prop" calls ftobj_<room>, "prop_piano" calls ftobj_<room>_piano.
-            if prop is None:
-                self.props = [ ]
-            elif isinstance(prop, (list, tuple)):
-                self.props = list(prop)
-            else:
-                self.props = [prop]
+            ## Clickable objects: (layout spot id, name, prop id). A prop id
+            ## "prop" calls ftobj_<room>; "prop_piano" calls ftobj_<room>_piano.
+            self.props = list(props)
 
     FT_LOCATIONS = [
-        FTLocation("classroom", _("CLASSROOM 1-A"), "bg classroom", _("Where you woke up."), (0, 0),
-            Spot("prop", _("Blackboard"), rect=(376, 116, 528, 230), hint=_("Someone's been writing on it again."))),
-        FTLocation("hall", _("AUDITORIUM"), "bg hall", _("The headmaster's stage."), (1, 0),
-            [Spot("prop", _("Giant screen"), rect=(430, 110, 420, 250), hint=_("Dark. For now.")),
-             Spot("prop_piano", _("Grand piano"), rect=(128, 398, 268, 98), hint=_("Stage left. Very black, very shiny."))]),
-        FTLocation("cafeteria", _("CAFETERIA"), "bg cafeteria", _("Restocked every night. By whom?"), (2, 0),
-            Spot("prop", _("Fridge"), rect=(1146, 156, 118, 288), hint=_("Humming suspiciously."))),
-        FTLocation("library", _("LIBRARY"), "bg library", _("Quiet. Too quiet."), (0, 1),
-            Spot("prop", _("Chained door"), rect=(556, 146, 168, 358), hint=_("STAFF ONLY."))),
-        FTLocation("gym", _("GYM"), "bg gym", _("Smells like rubber and fear."), (1, 1),
-            Spot("prop", _("Scoreboard"), rect=(466, 36, 228, 88), hint=_("PINK vs. CYAN?"))),
-        FTLocation("garden", _("ATRIUM GARDEN"), "bg garden", _("Sunlight through a cage."), (2, 1),
-            Spot("prop", _("Wooden sign"), rect=(1004, 414, 122, 52), hint=_("Hand-painted."))),
+        FTLocation("classroom", _("CLASS 1-A"), "bg classroom",
+            [("board", _("Blackboard"), "prop")]),
+        FTLocation("hall", _("AUDITORIUM"), "bg hall",
+            [("screen", _("Screen"), "prop"), ("piano", _("Grand piano"), "prop_piano")]),
+        FTLocation("cafeteria", _("CAFETERIA"), "bg cafeteria",
+            [("fridge", _("Fridge"), "prop")]),
+        FTLocation("library", _("LIBRARY"), "bg library",
+            [("door", _("Chained door"), "prop")]),
+        FTLocation("gym", _("GYM"), "bg gym",
+            [("scoreboard", _("Scoreboard"), "prop")]),
+        FTLocation("garden", _("GARDEN"), "bg garden",
+            [("sign", _("Sign"), "prop"), ("fountain", _("Fountain"), "prop_fountain")]),
     ]
     FT_LOC = dict((l.id, l) for l in FT_LOCATIONS)
 
@@ -93,18 +91,18 @@ init -1 python:
     ## What you learn about someone at each bond level (shown on the BOND UP
     ## card and in Extras > Cast once seen).
     FT_NOTES = {
-        "maki": [_("Grew up in a children's home and looked after the younger kids."), _("Notices exits and blind spots in every room. Won't say why.")],
+        "maki": [_("Grew up in an orphanage, keeping the younger kids fed and out of trouble."), _("Clocks every exit in a room before she sits down. Won't say where she learned to.")],
         "kaede": [_("Hums when she's nervous. Usually Clair de Lune."), _("Believes everyone can get out. Needs someone else to believe it too.")],
         "miu": [_("Built her first invention at six: a toaster that also yelled."), _("Underneath the noise, she's terrified of being useless.")],
-        "chiaki": [_("Carries a two-player handheld everywhere, just in case."), _("Thinks this place is a game with rules nobody's told them yet.")],
-        "toko": [_("Writes romance novels. Will deny it if asked."), _("Let you read a page. That's apparently a big deal.")],
+        "chiaki": [_("Carries a two-player handheld everywhere, just in case."), _("Thinks this place is a game whose rules nobody has read out yet.")],
+        "toko": [_("Writes romance novels. Bestsellers. Will deny enjoying it."), _("Let you read a page. That's apparently a big deal.")],
         "ibuki": [_("Has written forty-one songs about food."), _("Goes very quiet when she thinks no one is listening.")],
-        "sonia": [_("Has never eaten instant noodles. Rated them \"exquisite.\""), _("Feels responsible for everyone here, the way she would for her people.")],
-        "sayaka": [_("Practises her stage routine every day, even here."), _("Will do almost anything to get back to her group.")],
+        "sonia": [_("Had never eaten instant noodles before this week. Rated them \"exquisite.\""), _("Feels responsible for everyone here, the way she would for her people.")],
+        "sayaka": [_("Runs her stage routine every morning, even here."), _("Would do almost anything to get back to her group.")],
         "kyoko": [_("Never takes off her gloves."), _("Thinks your missing talent is the biggest clue in the building.")],
-        "leon": [_("Hates baseball. Is ridiculously good at it."), _("His \"lyrics\" are mostly about a hairdresser he met once.")],
-        "mondo": [_("Keeps his word. Always."), _("His crew is waiting for him. He's worried they'll fall apart.")],
-        "makoto": [_("Won the academy's lottery with a ticket he found on the street."), _("Thinks being ordinary is a kind of superpower here.")],
+        "leon": [_("Hates baseball. Is ridiculously good at it."), _("Is quitting the national team to front a band, on the strength of one compliment from a hairdresser.")],
+        "mondo": [_("Keeps his word. Always."), _("His gang is waiting for him. He's worried they'll fall apart without him.")],
+        "makoto": [_("Got in by lottery. Thinks of himself as the most average person here."), _("Can't stop himself from looking on the bright side. Has tried.")],
         "hajime": [_("Can't remember his talent. It eats at him."), _("Would trade almost anything to be sure he belongs here.")],
         "fuyuhiko": [_("Hates being called baby-faced. Really hates it."), _("Has people at home who depend on him. It's why he acts tough.")],
         "shuichi": [_("Pulls his cap down when he's thinking too hard."), _("Thinks hiding something means it matters. Is looking at you.")],
@@ -169,24 +167,27 @@ init -1 python:
                 where[other].append(tag)
         return where
 
-    def room_spots(loc_id):
-        """The people standing in a room (and its props) you can click."""
+    def room_spots(loc_id, people=True):
+        """A free-time room: its objects, the people in it, and the way out."""
         loc = FT_LOC[loc_id]
-        spots = list(loc.props)
-        for tag, x, y in place_people(loc_id, store.ft_where.get(loc_id, [ ])):
-            if bond(tag) >= ft_events(tag):
-                hint = _("Bond maxed for now. Click to chat.")
-            else:
-                hint = CAST_BY_TAG[tag].talent
-            spots.append(figure_spot(tag, x, y, loc_id, hint=hint, pose=figure_pose(tag, store.ft_day)))
-        return spots
+        spots = [Spot(pid, name, rect=room_rect(loc_id, sid)) for sid, name, pid in loc.props]
+        if people:
+            for tag, x, y, h in place_people(loc_id, store.ft_where.get(loc_id, [ ])):
+                spots.append(figure_spot(tag, x, y, loc_id, h=h, pose=figure_pose(tag, store.ft_day)))
+        return spots + room_exits(loc_id)
+
+    def lobby_spots():
+        """The ground floor: a door for every room, each naming who's inside."""
+        return room_exits("lobby", who=store.ft_where)
+
+    def ft_time_line():
+        return "DAY {}  ·  {}".format(store.ft_day, __(FT_SLOT_NAMES[min(store.ft_slot, len(FT_SLOT_NAMES) - 1)]))
 
     def maxed_tags():
         return set(t for t in FT_HAUNTS if bond(t) >= ft_events(t))
 
     def ft_greeting(tag):
-        line = FT_GREET.get(tag, "Hey, [player_name].")
-        return line
+        return FT_GREET.get(tag, "...Hey.")
 
     def ft_chat_line(tag):
         line = FT_CHAT[tag]
@@ -224,34 +225,32 @@ label freetime_slot:
     ## Back on after anything that took the music channel (Kaede's piano).
     play music bgm_freetime if_changed fadeout 1.0 fadein 2.0
     $ ft_where = freetime_assign(ft_day, ft_slot)
+    scene bg lobby with quick_dissolve
 
-    scene bg corridor with quick_dissolve
+label ft_lobby:
+
+    $ ft_loc = None
+    scene bg lobby
     window hide
-    call screen campus_map(ft_where)
+    call screen investigate(lobby_spots(), title=_("GROUND FLOOR"), sub=ft_time_line())
 
-    if _return == "rest":
-        scene bg dorm with quick_dissolve
-        "I went back to my room and lay on the bed, staring at the ceiling, until the time had passed."
-        thought "Probably should've talked to someone. Next time."
-        $ ft_slot += 1
-        jump freetime_slot
+    if _return == "go:dorm":
+        jump ft_dorm
 
-    $ ft_loc = _return
+    $ ft_loc = _return[3:]
+    scene expression FT_LOC[ft_loc].bg with quick_dissolve
 
 label freetime_room:
 
     $ ft_here = FT_LOC[ft_loc]
-    scene expression ft_here.bg with quick_dissolve
+    scene expression ft_here.bg
 
     window hide
-    call screen investigate(room_spots(ft_loc), maxed_tags(),
-        title=ft_here.name,
-        hint=_("Click someone to go and talk to them."),
-        exit=_("BACK TO MAP"),
-        show_count=False, tip_top=True, room=ft_loc)
+    call screen investigate(room_spots(ft_loc), title=ft_here.name, sub=ft_time_line(), room=ft_loc)
 
-    if _return == "exit":
-        jump freetime_slot
+    if _return.startswith("go:"):
+        scene bg lobby with quick_dissolve
+        jump ft_lobby
 
     if _return.startswith("prop"):
         call expression "ftobj_" + ft_loc + _return[4:]
@@ -270,6 +269,30 @@ label freetime_room:
 
     call ft_hangout(ft_pick)
 
+    $ ft_slot += 1
+    jump freetime_slot
+
+
+## Your room: the bed sits the slot out.
+define FT_DORM_SPOTS = [
+    Spot("bed", _("Bed"), rect=room_rect("dorm", "bed")),
+] + room_exits("dorm", labels={"door": _("Ground floor")})
+
+label ft_dorm:
+
+    scene bg dorm with quick_dissolve
+    window hide
+    call screen investigate(FT_DORM_SPOTS, title=_("YOUR ROOM"), sub=ft_time_line())
+
+    if _return.startswith("go:"):
+        scene bg lobby with quick_dissolve
+        jump ft_lobby
+
+    "I lay down on top of the covers and watched the ceiling until the light through the vent changed colour."
+    if ft_slot == 0:
+        thought "Everyone else is out there getting to know each other. I'm getting to know the ceiling."
+    else:
+        thought "There'll be another chance. Probably."
     $ ft_slot += 1
     jump freetime_slot
 
@@ -333,50 +356,50 @@ label ft_chat(tag):
 
 ## What people say when you walk up to them (before you decide to hang out).
 define FT_GREET = {
-    "maki": "...What. If you're going to talk, talk.",
-    "miu": "Well, well. Come crawling to the genius for an audience? Smart move.",
-    "chiaki": "...Oh. Hi. I was just... paused. You can unpause me.",
-    "toko": "W-what do you want? I'm busy. With something private. Don't look at it.",
-    "ibuki": "[player_name]!! Perfect timing! Ibuki needs an audience for a song about soup!",
-    "sonia": "Ah, [player_name]! Do sit with me. I have many questions about ordinary school life.",
-    "sayaka": "Oh, hi! You look like you've got something on your mind. Want to talk?",
-    "kyoko": "[player_name]. Did you need something, or are you observing too?",
-    "leon": "Yo! You got good timing. I need an audience. Or a drummer. You drum?",
-    "mondo": "Oi. You lookin' for me?",
-    "makoto": "Oh, hey! I was just, uh... standing here. Want to hang out?",
-    "hajime": "Hey. You look about as lost as I feel. Want to compare notes?",
-    "fuyuhiko": "The hell you lookin' at? ...Fine. Say what you came to say.",
-    "shuichi": "Ah— [player_name]. Sorry, I was thinking. Did you need me for something?",
-    "mika": "You're standing in my footwork lane. ...Kidding. Mostly.",
-    "daichi": "[player_name]! You hungry? Don't answer that. You're hungry.",
-    "noa": "Network's still dead. You here to talk, or to stand there?",
+    "maki": "...You've been standing there a while. Talk or leave.",
+    "miu": "Ohh? Couldn't keep away from the gorgeous genius, huh? Can't say I blame you. Kneel a little, it helps.",
+    "chiaki": "...Mm? Oh. Hi. Sorry, I was on a loading screen. In my head.",
+    "toko": "Wh-what? Who sent you? ...Nobody. Of course nobody. You just wandered over to gawk.",
+    "ibuki": "Wahoo! An audience! Ibuki's halfway through a ballad about the vending machine and she needs a witness!",
+    "sonia": "Good afternoon, [player_name]. Do join me. I was admiring how thoroughly cursed this building feels.",
+    "sayaka": "You were about to say hi. I'm psychic. ...Okay, you waved. Hi!",
+    "kyoko": "[player_name]. You walked straight here. Is there something you want to ask me?",
+    "leon": "Yo. If this is about baseball, keep walking. Anything else, I'm all ears.",
+    "mondo": "Hah? ...Oh. It's you. Whaddaya need?",
+    "makoto": "Oh, hey! I wasn't doing anything. Like, at all. Want company?",
+    "hajime": "Hey. If you've figured out what my talent is, now's a great time to tell me.",
+    "fuyuhiko": "The hell are you starin' at? ...If you've got business with me, spit it out.",
+    "shuichi": "Ah... [player_name]. Sorry, I was thinking. Did you need me?",
+    "mika": "You're inside my distance. Back half a step. ...Better. What is it?",
+    "daichi": "[player_name]! Perfect timing, I need a taster and you've got the face of a hungry person.",
+    "noa": "Network's still dead. You need something or are you idling?",
 }
 
 define FT_CHAT = {
-    "maki": "...You again. Fine. Sit if you want.",
-    "kaede": ["Roll call: everyone's still here. {font=DejaVuSans.ttf}♪{/font} ...Sorry. I'm going to keep saying that.",
-              "If you hear humming through the wall tonight, that's me. Sorry in advance.",
-              "Count me in again tomorrow, okay? One, two, three, four."],
-    "miu": "Back for more genius? Get in line, there's like zero people in it.",
-    "chiaki": "...Mm. Player two. Hi.",
-    "toko": "I-I'm writing. Stop hovering. ...You can stay, I suppose.",
-    "ibuki": "[player_name]! Ibuki saved you a seat in the front row of her imaginary concert!",
-    "sonia": "Ah, [player_name]. I was just thinking about our conversation.",
-    "sayaka": "You look tired. Get some sleep tonight, okay?",
-    "kyoko": "Nothing new to report. I'll tell you when there is.",
-    "leon": "Yo! Still workin' on that song. It's gonna slap.",
-    "mondo": "Hey. You're alright, y'know that?",
-    "makoto": "We'll get out. I've got a good feeling about it.",
-    "hajime": "Still nothing on my talent. Yours?",
-    "fuyuhiko": "Don't you have someone else to bug? ...Whatever. Stay.",
-    "shuichi": "I'm still thinking about what you said. Thanks.",
-    "mika": "Footwork, [player_name]. Always footwork.",
-    "daichi": "There's leftovers in the fridge with your name on 'em. Literally. I wrote it on.",
-    "noa": "Loop's still closed. Will tell you when it isn't.",
+    "maki": "...You again. Sit, if you're going to.",
+    "kaede": ["Roll call: everyone's still here. {font=DejaVuSans.ttf}♪{/font} ...I'm going to keep doing that. Every day.",
+              "If you hear humming through the wall tonight, that's me. Sorry in advance. Not very sorry.",
+              "Same time tomorrow? One, two, three, four."],
+    "miu": "Back for more? Get in line. The line's just you. Still counts.",
+    "chiaki": "...Player two. Hi. I saved your spot.",
+    "toko": "I'm w-writing. Stop hovering. ...You can stay. Quietly.",
+    "ibuki": "Ibuki saved you a front-row seat at her imaginary concert! Tickets are free! Earplugs are extra!",
+    "sonia": "[player_name]. I have been reflecting on our talk. It was most illuminating.",
+    "sayaka": "You look tired. Get some sleep tonight, okay? I'll know if you don't.",
+    "kyoko": "Nothing new. I'll tell you when there is.",
+    "leon": "Still workin' on that song. Got a title. Got the vibe. Missing, like, the song part.",
+    "mondo": "Hey. You're alright, y'know that? Don't make me say it twice.",
+    "makoto": "We'll get out. I don't know how yet. But we will.",
+    "hajime": "Still nothing on my talent. ...Don't look at me like that. Yours is blank too.",
+    "fuyuhiko": "Don't you got someone else to bug? ...Tch. Whatever. Stay.",
+    "shuichi": "I'm still thinking about what you said. ...Thanks. I think.",
+    "mika": "Weight on the back foot, [player_name]. You lean forward when you're nervous.",
+    "daichi": "There's leftovers in the fridge with your name on 'em. Literally. Wrote it in marker.",
+    "noa": "Loop's still closed. You'll hear when it isn't.",
 }
 
 
-## Clickable props in each room (no time spent) -------------------------------------
+## Things in each room (no time spent) -----------------------------------------------
 
 label ftobj_classroom:
     if ft_day == 1:
@@ -386,54 +409,58 @@ label ftobj_classroom:
     else:
         show screen writing(["COUNTDOWN TO THE", "FIRST CLASS REVIEW:  ??"])
     with quick_dissolve
-    thought "Somebody updates this every day. Nobody's ever seen them do it."
+    thought "New writing every morning. The chalk's never moved."
     hide screen writing with quick_dissolve
     return
 
 label ftobj_hall:
-    "The giant screen above the stage is dark. In the reflection, the seats look full."
-    "I turned around. They were empty."
+    "The screen over the stage is dark. In the black glass, the seats behind me look full."
+    "I turned around. Empty."
     return
 
 ## The grand piano changes as Kaede's route goes on (route_kaede.rpy).
 label ftobj_hall_piano:
     if bond("kaede") < 3:
-        "A concert grand, black and polished enough to see my face in. A padlock as big as my fist hangs through the lid."
+        "A concert grand, black enough to see my face in. A padlock the size of my fist hangs through the lid."
         if bond("kaede") >= 1:
-            thought "Kaede's very expensive table. There are faint fingerprints all along the lid, in two neat rows."
+            thought "Fingerprints along the lid. Two neat rows, right where someone would rest their hands to play."
         else:
-            thought "Who locks a piano?"
+            thought "Who padlocks a piano?"
     else:
-        "The padlock is gone. The lid stays propped open now, like the piano is waiting for someone."
-        "I pressed one key, very gently."
+        "No padlock now. The lid is propped open, like the piano's waiting for someone."
+        "I pressed one key. Gently."
         play sound piano_a4_soft
-        thought "A. Perfect. Somebody's still tuning it at night. I tried not to think about who."
+        thought "An A. In tune. Somebody's been tuning it at night, and I'd rather not know who."
         if bond("kaede") >= 5:
             "On the music stand: a sheet of staff paper in Kaede's handwriting. ROLL CALL. Nineteen notes."
             "Under the last one, in pencil, very small: my name."
     return
 
 label ftobj_cafeteria:
-    "The fridge is full again. Eggs, rice, cabbage, a single suspicious jar of pickled plums."
-    "Somebody restocks it every night. The door never opens. The food just... appears."
+    "Eggs, rice, cabbage, a jar of pickled plums. All of it full again, though nobody saw it get filled."
+    thought "The fridge door doesn't open by itself. Someone's in here at night."
     return
 
 label ftobj_library:
-    "A chain as thick as my wrist, padlocked in gold. A little brass sign: STAFF ONLY."
-    thought "We're the only people here. Who's the staff?"
+    "A chain as thick as my wrist, padlocked in gold. The plate on the door says STAFF ONLY."
+    thought "There are nineteen of us in this building, and none of us are staff."
     return
 
 label ftobj_gym:
-    "The scoreboard reads PINK 00 - CYAN 00. Nobody knows what the teams are."
-    thought "Something tells me we'll find out."
+    "PINK 00 — CYAN 00. Nobody knows what the teams are, or what scores a point."
     return
 
 label ftobj_garden:
-    "The sign is hand-painted, with a little cartoon of the headmaster on it."
+    "A hand-painted sign with a cartoon of the headmaster's mascot grinning in the corner."
     show screen writing(["PLEASE DO NOT PICK THE FLOWERS.", "THEY BITE."])
     with quick_dissolve
-    thought "...That's a joke. Right?"
+    thought "It's a joke. It has to be a joke. I didn't touch the flowers."
     hide screen writing with quick_dissolve
+    return
+
+label ftobj_garden_fountain:
+    "The water's warm, and it smells faintly of chlorine. Coins at the bottom, every one of them face down."
+    thought "Who's been making wishes in here? We've been locked in for days."
     return
 
 
@@ -465,116 +492,10 @@ screen freetime_banner(day):
                 alpha 0.0
                 pause 0.25
                 slam_in(3.5, 0.16)
-        text _("Spend it with someone. Or don't.") font FONT_BODY size 26 color PAPER xalign 0.5:
-            at transform:
-                alpha 0.0
-                pause 0.6
-                linear 0.3 alpha 1.0
 
     timer 0.25 action Play("sound", "audio/sfx_slam.wav")
     key "dismiss" action Return()
-    timer 3.0 action Return()
-
-
-transform map_card_in(delay):
-    alpha 0.0 yoffset 30 rotate 3
-    pause delay
-    easeout 0.22 alpha 1.0 yoffset 0 rotate 0
-
-## The campus map: one slanted card per room, showing who's there.
-screen campus_map(where):
-
-    modal True
-    zorder 20
-
-    add "menu_backdrop"
-    add Solid(INK + "88")
-
-    ## Header.
-    frame:
-        style "inv_hud"
-        at hud_in
-        hbox:
-            spacing 24
-            text _("CAMPUS MAP") style "inv_hud_title"
-            text "DAY {}  //  {}".format(ft_day, __(FT_SLOT_NAMES[min(ft_slot, len(FT_SLOT_NAMES) - 1)])):
-                substitute False font FONT_UI size 22 color PAPER yalign 0.5
-
-    frame:
-        style "inv_count"
-        at hud_in
-        hbox:
-            spacing 10
-            text _("FREE TIME LEFT") style "inv_count_text" yalign 0.5
-            text "{font=[FONT_SYMBOL]}" + ("●" * (ft_slots - ft_slot)) + ("○" * ft_slot) + "{/font}":
-                size 22 color PINK yalign 0.5
-
-    ## Rooms.
-    for i, loc in enumerate(FT_LOCATIONS):
-        $ col, row = loc.grid
-        button:
-            style "map_card"
-            pos (60 + col * 392, 120 + row * 262)
-            action Return(loc.id)
-            hover_sound "audio/sfx_hover.wav"
-            activate_sound "audio/sfx_select.wav"
-            at map_card_in(0.04 * i), juice_hover(-1.5, 6)
-
-            vbox:
-                spacing 4
-                text loc.name style "map_card_title"
-                text loc.blurb style "map_card_blurb"
-                null height 8
-                hbox:
-                    spacing 6
-                    for tag in where.get(loc.id, [ ]):
-                        frame:
-                            background Solid(CAST_BY_TAG[tag].color)
-                            padding (3, 3, 3, 3)
-                            add cast_portrait(tag, 52)
-                    if not where.get(loc.id):
-                        text _("Nobody here.") style "map_card_blurb"
-                null height 4
-                text (", ".join(CAST_BY_TAG[t].short for t in where.get(loc.id, [ ]))) style "map_card_names"
-
-    ## Rest in your room: skips this slot.
-    frame:
-        style "inv_exit_frame"
-        at transform:
-            alpha 0.0 xoffset 80
-            easeout 0.25 alpha 1.0 xoffset 0
-        use juicy_button(_("REST IN YOUR ROOM"), Return("rest"), small=True)
-
-
-style map_card is button
-style map_card_title is default
-style map_card_blurb is default
-style map_card_names is default
-
-style map_card:
-    xsize 370 ysize 232
-    padding (30, 18, 30, 16)
-    background ui_frame("slot", (40, 40, 40, 40), INK_2, PAPER)
-    hover_background ui_frame("slot", (40, 40, 40, 40), PINK, INK, offset=YELLOW, offset_xy=(9, 7))
-
-style map_card_title:
-    font FONT_DISPLAY
-    size 38
-    idle_color PAPER
-    hover_color INK
-
-style map_card_blurb:
-    font FONT_BODY
-    size 19
-    idle_color PAPER_DIM
-    hover_color INK
-
-style map_card_names:
-    font FONT_UI
-    size 17
-    idle_color YELLOW
-    hover_color INK
-    layout "subtitle"
+    timer 2.4 action Return()
 
 
 ## "Spend time with X?" card.
@@ -678,8 +599,6 @@ screen bond_up(tag, level):
                     text _("YOU LEARNED") font FONT_UI size 18 color YELLOW
                     text FT_NOTES[tag][level - 1] font FONT_BODY size 24 color PAPER
 
-            text _("Click to continue") font FONT_UI size 18 color PAPER_DIM xalign 1.0
-
     timer 0.3 action Play("sound", "audio/sfx_slam.wav")
     key "dismiss" action Return()
 
@@ -715,8 +634,5 @@ screen handbook_rules(rules):
                     at slide_in_stagger(0.08 * i, 40)
                     text "{:02d}".format(i + 1) font FONT_DISPLAY size 34 color PINK
                     text r font FONT_BODY size 24 color PAPER yalign 0.5 xsize 680
-
-            null height 4
-            text _("Click to continue") font FONT_UI size 18 color PAPER_DIM xalign 1.0
 
     key "dismiss" action Return()

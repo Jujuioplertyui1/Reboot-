@@ -16,39 +16,25 @@
 ##
 ## Positioning
 ## -----------
-## Each room lists where people stand: (x, y) is where their feet touch the
-## floor, in screen pixels (1280x720). You never set a size: people further back
-## (smaller y) are drawn smaller, using the room's horizon (eye level):
-##     height on screen = PERSON_K * (y - horizon)
-## so with the horizon at 330 someone standing at y 600 is ~290px tall.
-## The list is in order of preference: the first person in a room gets the
-## first spot. STAND_FAVOURITES gives someone their own spot in a room
-## (Kaede by the piano), and takes the generic spot nearest to it out of use.
+## Rooms come from tools/make_bgs.py, which also writes images/bg/layout.json:
+## for each room its horizon, where people can stand, the clickable things and
+## the doors. A stand point is [x, y] (feet on the floor, in screen pixels), or
+## [x, y, h] for somebody up on the stage, where h is their height on screen.
+## Otherwise nobody sets a size: people further back are drawn smaller,
+##     height on screen = k * (y - horizon)
+## which is the same camera the background was rendered with, so a figure is
+## always the size the room says it should be.
 ##
-## In developer mode, press Shift+P in a Free Time room to drag the stand
-## points around and print the new list (see stand_editor below).
+## The list of stands is in order of preference: the first person in a room
+## gets the first spot. "fav" gives someone their own spot in a room (Kaede at
+## the piano) and takes the generic spot nearest to it out of use. The hall
+## also has "crowd": two tidy rows in front of the stage for the prologue.
+##
+## In developer mode, press Shift+P in a room to drag the stand points around
+## and print the new list (see stand_editor below).
 ##
 ## In scenes:
-##   show kaede figure at stand(430, 492)          # Kaede standing in the room
-##   show kaede figure as ft_partner at stand(...)  # (replacing her talk sprite)
-
-define PERSON_K = 1.07
-
-define ROOM_STANDS = {
-    "classroom": {"horizon": 300, "stands": [(150, 560), (1130, 560), (395, 640), (890, 640), (640, 482)]},
-    "hall":      {"horizon": 331, "stands": [(800, 488), (1010, 494), (300, 650), (1150, 600), (600, 490)]},
-    "cafeteria": {"horizon": 330, "stands": [(180, 585), (1100, 585), (640, 588), (450, 690), (850, 690)]},
-    "library":   {"horizon": 330, "stands": [(230, 560), (1050, 560), (470, 640), (820, 640), (640, 690)]},
-    "gym":       {"horizon": 320, "stands": [(380, 470), (900, 470), (640, 560), (250, 650), (1050, 650)]},
-    "garden":    {"horizon": 330, "stands": [(450, 520), (300, 620), (990, 625), (640, 690), (860, 520)]},
-    "corridor":  {"horizon": 330, "stands": [(420, 600), (860, 600), (640, 520)]},
-}
-
-## Somebody's usual spot in a room.
-define STAND_FAVOURITES = {
-    ("kaede", "hall"): (430, 492),      ## by the piano
-    ("kaede", "garden"): (840, 560),    ## on the fountain's edge
-}
+##   show kaede figure at stand(*fav_stand("kaede", "hall"))
 
 ## Where a figure's art is less tall than the canvas (e.g. a sitting pose),
 ## scale it as if it were this many pixels of a standing person.
@@ -87,48 +73,80 @@ init -1 python:
         return tinted("images/characters/_placeholder/figure.png", e.color if e else PAPER_DIM)
 
     def room_layout(room):
-        base = ROOM_STANDS.get(room) or {"horizon": 330, "stands": [(640, 600)]}
-        edited = store.stand_edit.get(room) if config.developer else None
+        """horizon, k, stands, spots, exits, fav (and crowd) for a room."""
+        base = ROOM_LAYOUT.get(room) or {"horizon": 300, "k": 1.0645, "stands": [[640, 600]]}
+        edited = (getattr(store, "stand_edit", None) or { }).get(room) if config.developer else None
         if edited:
-            return {"horizon": base.get("horizon", 330), "stands": [tuple(p) for p in edited]}
+            base = dict(base)
+            base["stands"] = [list(p) for p in edited]
         return base
 
-    def stand_height(y, room=None):
-        """On-screen height of a standing person whose feet are at y."""
-        hz = room_layout(room).get("horizon", 330)
-        return max(60.0, PERSON_K * (y - hz))
+    def stand_height(y, room=None, h=None):
+        """On-screen height of a standing person whose feet are at y (or h,
+        for a stand point that gives its own height)."""
+        if h:
+            return float(h)
+        lay = room_layout(room)
+        return max(60.0, lay.get("k", 1.0645) * (y - lay.get("horizon", 300)))
 
-    def stand_zoom(y, room=None):
-        return stand_height(y, room) / FIGURE_REF_H
+    def stand_zoom(y, room=None, h=None):
+        return stand_height(y, room, h) / FIGURE_REF_H
+
+    def _pt(p):
+        return (int(p[0]), int(p[1]), (int(p[2]) if len(p) > 2 else None))
+
+    def fav_stand(tag, room):
+        """(x, y, room, h): somebody's own spot in a room, for stand()."""
+        p = room_layout(room).get("fav", { }).get(tag)
+        if p is None:
+            p = room_layout(room)["stands"][0]
+        x, y, h = _pt(p)
+        return (x, y, room, h)
 
     def place_people(room, tags):
-        """[(tag, x, y)] for everyone in a room, back to front."""
-        free = list(room_layout(room).get("stands", [ ]))
+        """[(tag, x, y, h)] for everyone in a room, back to front."""
+        lay = room_layout(room)
+        free = [_pt(p) for p in lay.get("stands", [ ])]
+        favs = lay.get("fav", { })
         placed = [ ]
         rest = [ ]
         for t in tags:
-            fav = STAND_FAVOURITES.get((t, room))
-            if fav:
-                placed.append((t, fav[0], fav[1]))
-                if free:
-                    near = min(free, key=lambda p: (p[0] - fav[0]) ** 2 + (p[1] - fav[1]) ** 2)
-                    free.remove(near)
+            if t in favs:
+                x, y, h = _pt(favs[t])
+                placed.append((t, x, y, h))
+                ## Take out any spot whose person would overlap theirs.
+                fh = stand_height(y, room, h)
+                for p in list(free):
+                    ph = stand_height(p[1], room, p[2])
+                    if abs(p[0] - x) < 0.23 * (fh + ph) and p[1] - ph < y and y - fh < p[1]:
+                        free.remove(p)
             else:
                 rest.append(t)
         for i, t in enumerate(rest):
             if free:
-                x, y = free.pop(0)
+                x, y, h = free.pop(0)
             else:
-                x, y = 160 + (i * 230) % 960, 600
-            placed.append((t, x, y))
-        placed.sort(key=lambda p: p[2])
+                x, y, h = 200 + (i * 220) % 880, 560, None
+            placed.append((t, x, y, h))
+        placed.sort(key=lambda p: (p[2] if p[3] is None else 0))
         return placed
 
-    def figure_spot(tag, x, y, room, label=None, hint=None, pose=0, shade=None):
+    def crowd_points(room="hall"):
+        return [_pt(p) for p in room_layout(room).get("crowd", [ ])]
+
+    def room_rect(room, sid, kind="spots"):
+        r = room_layout(room).get(kind, { }).get(sid)
+        if r is None:
+            return (0, 0, 0, 0)
+        if isinstance(r, dict):
+            r = r["rect"]
+        return tuple(int(v) for v in r)
+
+    def figure_spot(tag, x, y, room, label=None, hint=None, pose=0, shade=None, h=None):
         """A clickable person standing at (x, y) in `room`. `shade` draws them
         as a flat silhouette in that colour (someone you haven't met yet)."""
         return Spot(tag, label or CAST_BY_TAG[tag].name, img=tag, pos=(x, y),
-            zoom=stand_zoom(y, room), hint=hint, figure=True, pose=pose, shade=shade)
+            zoom=stand_zoom(y, room, h), hint=hint, figure=True, pose=pose, shade=shade)
 
     def solid(color):
         """A matrixcolor that paints everything one flat colour (alpha kept):
@@ -182,6 +200,23 @@ init -1 python:
         return Fixed(*parts, xysize=(config.screen_width, config.screen_height))
 
 
+init -3 python:
+    import json as _json
+
+    def _load_room_layout():
+        try:
+            f = renpy.open_file("images/bg/layout.json")
+            try:
+                return _json.loads(f.read().decode("utf-8"))
+            finally:
+                f.close()
+        except Exception:
+            return { }
+
+    ## room -> layout, written by tools/make_bgs.py next to the backgrounds.
+    ROOM_LAYOUT = _load_room_layout()
+
+
 init 1 python:
     ## tag -> [file, ...], read once at startup (after the cast is defined).
     FIGURE_FILES = _scan_figures()
@@ -194,9 +229,9 @@ init 1 python:
 
 
 ## Someone standing in the current room at (x, y): sized by perspective.
-transform stand(x=640, y=600, room=None):
+transform stand(x=640, y=600, room=None, h=None):
     anchor (0.5, 1.0) pos (x, y)
-    zoom stand_zoom(y, room or store.ft_loc)
+    zoom stand_zoom(y, room or store.ft_loc, h)
 
 ## Idle "breathing" for room figures, so a full room doesn't look frozen.
 transform figure_breathe(phase=0.0):
@@ -218,7 +253,8 @@ transform figure_hover_lift:
 ##
 ## In a Free Time room, Shift+P opens it. Drag the numbered markers; each shows
 ## a figure at the size that spot gives. "PRINT" writes the list to the console
-## and to game/stand_points.txt, ready to paste into ROOM_STANDS.
+## and to game/stand_points.txt; copy it into the room's stand() calls in
+## tools/make_bgs.py so the next render keeps it.
 
 default stand_edit = { }
 
@@ -227,7 +263,7 @@ init python:
     def stand_editor_points(room):
         pts = store.stand_edit.get(room)
         if pts is None:
-            pts = [list(p) for p in (ROOM_STANDS.get(room) or room_layout(room)).get("stands", [ ])]
+            pts = [list(p) for p in (ROOM_LAYOUT.get(room) or room_layout(room)).get("stands", [ ])]
             store.stand_edit[room] = pts
         return pts
 
@@ -238,14 +274,13 @@ init python:
         def __call__(self, drags, drop):
             d = drags[0]
             pts = stand_editor_points(self.room)
-            pts[self.i] = [int(d.x + d.w / 2), int(d.y + d.h)]
+            pts[self.i] = [int(d.x + d.w / 2), int(d.y + d.h)] + pts[self.i][2:]
             renpy.restart_interaction()
             return None
 
     def stand_editor_dump(room):
         pts = stand_editor_points(room)
-        line = '    "{}": {{"horizon": {}, "stands": [{}]}},'.format(
-            room, room_layout(room).get("horizon", 330), ", ".join("({}, {})".format(*p) for p in pts))
+        line = '"{}": {}'.format(room, _json.dumps(pts))
         print(line)
         try:
             import os
@@ -270,7 +305,7 @@ screen stand_editor(room):
                 droppable False
                 fixed:
                     xysize (120, 400)
-                    add Transform("images/characters/_placeholder/figure.png", zoom=stand_zoom(p[1], room), matrixcolor=TintMatrix(PINK)) xalign 0.5 yalign 1.0
+                    add Transform("images/characters/_placeholder/figure.png", zoom=stand_zoom(p[1], room, (p[2] if len(p) > 2 else None)), matrixcolor=TintMatrix(PINK)) xalign 0.5 yalign 1.0
                     text str(i + 1) font FONT_DISPLAY size 30 color YELLOW xalign 0.5 yalign 1.0 yoffset 30 outlines [(3, INK, 0, 0)]
     frame:
         xalign 0.5 ypos 20

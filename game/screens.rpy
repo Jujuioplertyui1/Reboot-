@@ -190,6 +190,12 @@ screen say(who, what):
 
         text what id "what"
 
+        ## Back / Log / Auto / Skip / Save / Load / Settings: a quiet row along
+        ## the bottom edge of the box, so it's there when you need it and
+        ## never floats over the art.
+        if quick_menu:
+            use quick_row
+
     ## If there's a side image, display it above the text. Do not display on the
     ## phone variant - there's no room.
     if not renpy.variant("small"):
@@ -330,39 +336,33 @@ style choice_button_text:
     insensitive_color INK_3
 
 
-## Quick Menu screen ###########################################################
+## Quick Menu ##################################################################
 ##
-## Small slanted tabs sitting above the right end of the dialogue box.
+## A row of small text buttons inside the dialogue box, bottom right. It hides
+## with the box (H, or right-click > hide), so it's never on top of a scene.
+## `quick_menu = False` turns it off.
 
+screen quick_row():
+
+    hbox:
+        style_prefix "quick"
+        xalign 1.0
+        xoffset -96
+        yalign 1.0
+        yoffset -14
+        spacing 4
+
+        textbutton _("Back") action Rollback()
+        textbutton _("Log") action ShowMenu("history")
+        textbutton _("Auto") action Preference("auto-forward", "toggle")
+        textbutton _("Skip") action Skip() alternate Skip(fast=True, confirm=True)
+        textbutton _("Save") action ShowMenu("save")
+        textbutton _("Load") action ShowMenu("load")
+        textbutton _("Settings") action ShowMenu("preferences")
+
+## Older saves and screens may still ask for this one; it's empty now.
 screen quick_menu():
-
-    ## Ensure this appears on top of other screens.
-    zorder 100
-
-    if quick_menu:
-
-        hbox:
-            style_prefix "quick"
-
-            xalign 1.0
-            xoffset -22
-            ypos 474
-            spacing 4
-
-            textbutton _("Back") action Rollback()
-            textbutton _("History") action ShowMenu('history')
-            textbutton _("Skip") action Skip() alternate Skip(fast=True, confirm=True)
-            textbutton _("Auto") action Preference("auto-forward", "toggle")
-            textbutton _("Save") action ShowMenu('save')
-            textbutton _("Q.Save") action QuickSave()
-            textbutton _("Q.Load") action QuickLoad()
-            textbutton _("Prefs") action ShowMenu('preferences')
-
-
-## This code ensures that the quick_menu screen is displayed in-game, whenever
-## the player has not explicitly hidden the interface.
-init python:
-    config.overlay_screens.append("quick_menu")
+    pass
 
 default quick_menu = True
 
@@ -372,17 +372,19 @@ style quick_button_text is button_text
 style quick_button:
     hover_sound "audio/sfx_hover.wav"
     activate_sound "audio/sfx_select.wav"
-    padding (14, 2, 14, 4)
-    background ui_frame("chip", (14, 6, 14, 6), INK, fill_alpha=0.75)
+    padding (10, 1, 10, 3)
+    background None
     hover_background ui_frame("chip", (14, 6, 14, 6), PINK)
-    selected_background ui_frame("chip", (14, 6, 14, 6), YELLOW)
+    selected_background None
 
 style quick_button_text:
     font FONT_UI
-    size 16
-    idle_color PAPER_DIM
+    size 15
+    kerning 1.5
+    idle_color "#a59e9399"
     hover_color INK
-    selected_color INK
+    selected_idle_color YELLOW
+    selected_hover_color INK
 
 
 ################################################################################
@@ -1516,31 +1518,26 @@ define bubble.expand_area = {
 ## Mobile Variants
 ################################################################################
 
-## Since a mouse may not be present, we replace the quick menu with a version
-## that uses fewer and bigger buttons that are easier to touch.
-screen quick_menu():
+## On touch screens the row has fewer, bigger buttons.
+screen quick_row():
     variant "touch"
 
-    zorder 100
+    hbox:
+        style_prefix "quick"
+        xalign 1.0
+        xoffset -80
+        yalign 1.0
+        yoffset -8
+        spacing 10
 
-    if quick_menu:
-
-        hbox:
-            style_prefix "quick"
-
-            xalign 1.0
-            xoffset -22
-            ypos 466
-            spacing 6
-
-            textbutton _("Back") action Rollback()
-            textbutton _("Skip") action Skip() alternate Skip(fast=True, confirm=True)
-            textbutton _("Auto") action Preference("auto-forward", "toggle")
-            textbutton _("Menu") action ShowMenu()
+        textbutton _("Back") action Rollback()
+        textbutton _("Auto") action Preference("auto-forward", "toggle")
+        textbutton _("Skip") action Skip() alternate Skip(fast=True, confirm=True)
+        textbutton _("Menu") action ShowMenu()
 
 style quick_button_text:
     variant "touch"
-    size 24
+    size 22
 
 style say_dialogue:
     variant "small"

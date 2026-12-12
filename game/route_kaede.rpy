@@ -17,10 +17,10 @@
 ## Art: kaede neutral (idle), kaede blush (embarrassed), kaede figure (room
 ## pose). Lines are tagged with the face they *should* have (sad, worried...);
 ## until that art exists, sprites.rpy shows the closest one she has.
+## Where she stands: her "fav" spot in the hall's layout (on stage, at the piano
+## bench), so her room figure always lines up with the piano in bg hall.
 ## Music: audio/roll_call*.ogg and audio/piano_a4*.ogg, played on a real
 ## sampled grand (tools/make_audio.py).
-
-define KAEDE_PIANO = (430, 492)     ## where she stands on stage, by the piano
 
 default kaede_lvl = 0
 default persistent.kaede_route_clear = False
@@ -53,144 +53,130 @@ label ftgreet_kaede:
     $ kaede_lvl = bond("kaede")
 
     if kaede_lvl == 0:
-        ## She hasn't noticed you yet: still standing at the piano.
-        show kaede figure as ft_partner at stand(KAEDE_PIANO[0], KAEDE_PIANO[1])
+        ## She hasn't noticed you yet: still on stage at the piano.
+        show kaede figure as ft_partner at stand(*fav_stand("kaede", "hall"))
         with quick_dissolve
         kaede "{i}Hm hm hmm... hm hm, hmmm...{/i} {font=DejaVuSans.ttf}♪{/font}"
-        thought "Kaede, alone on the stage, eyes shut, humming. Her fingers were moving across the closed lid of the piano."
-        thought "She hadn't noticed me."
+        thought "Kaede, alone on the stage, eyes shut. Her fingers were running over the closed lid of the piano."
         return
 
     show kaede neutral as ft_partner at pop_in(0.5)
     with quick_dissolve
 
     if kaede_lvl == 1:
-        kaede "[player_name]! Perfect timing. I need to borrow your brain. Your people brain."
+        kaede "[player_name]! Good, you're here. Sit. I need your opinion on something and I need it now."
     elif kaede_lvl == 2:
         show kaede worried as ft_partner
-        kaede "[player_name]... come here. Quietly. You need to see this."
+        kaede "[player_name]. C'mere. Quietly. You have to see this."
     elif kaede_lvl == 3:
         show kaede sad as ft_partner
-        kaede "Oh. Hi. ...Sorry. I'm a little out of it today."
+        kaede "Oh. Hey. ...Sorry. I'm a bit out of it today."
     else:
         show kaede happy as ft_partner
-        kaede "There you are! I was hoping you'd come. Don't ask why. You'll see."
+        kaede "There you are! Don't ask. Just come with me. Front row."
     return
 
 
 ## 1. Air Piano (Auditorium) ----------------------------------------------------------
 
 label ft_kaede_1:
-    show kaede figure as ft_partner at stand(KAEDE_PIANO[0], KAEDE_PIANO[1])
+    show kaede figure as ft_partner at stand(*fav_stand("kaede", "hall"))
     with quick_dissolve
 
-    "There's a grand piano at the side of the stage. A padlock as big as my fist hangs through the lid."
-    "Kaede was playing it anyway. Silently. Both hands moving over the closed lid, eyes shut, humming every note."
+    "A padlock the size of my fist hung through the piano's lid."
+    "Kaede was playing anyway. Both hands on the closed lid, fingers moving, humming every note under her breath."
 
     h "...Is that Debussy?"
 
     play sound sfx_select
     show kaede blush as ft_partner at pop_in(0.5)
     with hpunch
-    kaede "Gah! [player_name]?! How long have you been standing there?!"
-    h "Since about the second chorus."
-    kaede "Debussy doesn't {i}have{/i} choruses!"
-    kaede "...You heard the humming. Didn't you."
-    h "I think the whole building heard the humming."
-    kaede "Great. Fantastic. The Ultimate Pianist, caught playing a table."
-    h "It's a piano."
+    kaede "Gah! [player_name]! How long have you been there?!"
+    h "Since the second verse."
+    kaede "Debussy doesn't {i}have{/i} verses!"
+    kaede "...You heard the humming."
+    h "Pretty sure the whole building heard the humming."
+    kaede "Perfect. Great. The Ultimate Pianist, caught playing a coffee table."
 
     show kaede neutral as ft_partner
-    kaede "It's a piano with a padlock on it. Which makes it a very expensive table."
-    "She knocked on the lid. Somewhere inside, the strings answered: a low, hollow hum."
-    kaede "I asked the headmaster for the key. He said instruments are \"for clubs,\" and clubs are \"for students who've earned them.\""
-    kaede "Then he laughed for about a minute. I timed it."
-    h "So you practise anyway."
+    "She knocked on the lid. Somewhere inside, the strings hummed back."
+    kaede "I asked for the key. He said instruments are for clubs, and clubs are for students who've earned them."
+    kaede "Then he laughed for fifty-eight seconds. I timed it."
+    h "So you practise on the lid."
 
     show kaede happy as ft_partner
-    kaede "Every day since I was four. If I skip a day, my hands get twitchy. Like they're waiting for something."
-    kaede "And when I'm playing, I'm not thinking about the cameras, or the vault door, or... any of it."
-    h "Clair de Lune, right? What you were humming."
-    kaede "You know it?"
-    h "Everyone knows that one."
-    show kaede blush as ft_partner
-    kaede "Okay, that's a little rude to Debussy, but fine."
+    kaede "Every day since I was four. If I skip one, my hands get itchy. Like they're waiting for a cue."
+    kaede "And while I'm playing, I'm not thinking about the cameras. Or the door. Or any of it."
 
     show kaede neutral as ft_partner
-    kaede "It was the first piece I ever played in front of people. I was eight. I was so nervous I threw up in a potted plant."
-    kaede "Then I walked out and played it anyway. Nobody ever found out about the plant."
-    kaede "That's the trick, you know? Stage fright never actually goes away. You just learn to walk out with it."
+    kaede "First time I played this piece for an audience, I was eight. I threw up in a potted plant in the wings."
+    kaede "Then I went out and played it. Nobody ever found out about the plant."
+    kaede "Stage fright doesn't go away. You just get used to walking out with it."
 
-    thought "She said it lightly. Her fingers had stopped moving."
+    thought "Her fingers had stopped moving."
 
     h "Is that what the morning meetings are? Walking out with it?"
-    "Kaede looked at me for a second too long."
+    "She looked at me a second too long."
     show kaede blush as ft_partner
-    kaede "...Okay, you're way too perceptive. I'm going to need you to stop that immediately."
+    kaede "Okay, rude. You're not allowed to be that perceptive on the first day."
     show kaede worried as ft_partner
-    kaede "But yeah. Maybe. Somebody has to stand up and say it's going to be okay. If I say it like I mean it, people believe it."
-    kaede "And if they believe it... maybe I will too."
+    kaede "...Yeah. Somebody has to stand up and say it'll be fine. If I say it like I mean it, people believe me."
+    kaede "And if they believe me, I start believing it too. That's the plan. That's the whole plan."
 
     show kaede happy as ft_partner
-    kaede "So that's my big secret. The fearless leader is faking it. Don't tell anyone?"
-    h "My lips are sealed. For what it's worth, you're pretty good at faking it."
-    kaede "Thanks. It's easier with two people pretending."
-    kaede "And the humming is {i}also{/i} a secret. Everything that happened in this room is classified."
+    kaede "So now you know. Fearless leader, completely faking it. You're sworn to secrecy."
+    h "Your secret's safe. The humming, though..."
+    kaede "The humming is {i}also{/i} classified! Everything on this stage is classified!"
 
-    "She was laughing, though. For the first time since I'd met her, it didn't sound like a performance."
+    "She was laughing. It was the first time since I'd met her that it didn't sound like she was doing it for the room."
     return
 
 
 ## 2. Buddy System (Garden) ----------------------------------------------------------
 
 label ft_kaede_2:
-    "Kaede was sitting on the edge of the fountain, a notebook balanced on her knees, chewing the end of a pen."
+    "Kaede was on the edge of the fountain with a notebook on her knees, chewing the end of a pen."
 
-    kaede "You're good at people. Did you know that?"
-    h "I'm good at people?"
+    kaede "You're good with people. Did you know that?"
+    h "Am I?"
     kaede "You met everyone in one afternoon and nobody yelled at you. Mondo yelled at {i}me{/i}. Twice. Once was about a chair."
 
-    "She turned the notebook around. It was a grid: names down one side, hours across the top, every square filled in."
+    "She turned the notebook round. A grid: names down the side, hours across the top, every square filled in, in four colours."
     show screen writing(["BUDDY SYSTEM  v4", "NOBODY ALONE. EVER."])
     with quick_dissolve
-    h "Is this a... timetable?"
+    h "You made a timetable."
     hide screen writing with quick_dissolve
 
     show kaede blush as ft_partner
-    kaede "It's a buddy system! If nobody's ever alone, then nobody ever—"
+    kaede "It's a buddy system! If nobody's ever on their own, then nobody ever—"
     "She stopped. Clicked the pen."
     kaede "...Then nobody gets lonely. That's all."
-    thought "That wasn't how that sentence was going to end."
-    h "You colour-coded it."
-    kaede "Colour-coding is a completely valid life choice!"
+    thought "That isn't where that sentence was going."
+    h "Version four?"
+    kaede "One through three had flaws! Colour-coding is a valid way to cope!"
 
     show kaede worried as ft_partner
-    kaede "Here's my problem, though. Toko won't pair with anyone she hasn't \"vetted.\" Maki said she doesn't need a buddy, then just... left. Mid-sentence."
-    kaede "And Mondo keeps going to the vault door at night. By himself. Every night."
-    h "So you're worried."
-    kaede "I'm the one standing up every morning saying we'll all get out. If something happens to someone because I didn't plan well enough—"
+    kaede "Toko won't pair with anyone she hasn't \"vetted.\" Maki said she doesn't need a buddy and walked off in the middle of my sentence."
+    kaede "And Mondo goes to the vault door every night. By himself. Every single night."
+    kaede "If something happens to someone because my plan had a hole in it—"
     "Click. Click. Click."
 
     show kaede neutral as ft_partner
-    kaede "[player_name]. Can I ask you something weird?"
-    h "Weirder than \"why is our headmaster a TV\"?"
-    show kaede happy as ft_partner
-    kaede "Ha. Okay. Maybe not {i}that{/i} weird."
-    show kaede neutral as ft_partner
-    kaede "Do you think we can all get out? All nineteen of us. Nobody left behind."
+    kaede "Can I ask you something? Honest answer."
+    h "Sure."
+    kaede "Do you think all of us can get out? All nineteen. Nobody left."
 
-    "I didn't know if it was true. I knew she needed to hear it. And I knew, saying it, that I wanted it to be true more than almost anything."
+    "I didn't know. I knew she'd ask someone else if I didn't answer, and I wanted it to be me."
     h "Yeah. I do."
 
     show kaede happy as ft_partner
-    kaede "Okay. Good. I needed to hear somebody else say it. Out loud, where I could hear it."
+    kaede "Okay. Good. I needed somebody besides me to say it."
     kaede "Then you're my buddy. Officially. Page one, top line."
     "She wrote my name next to hers in pink, and underlined it twice."
     show screen writing(["1.  KAEDE  +  [player_name!u]"])
     with quick_dissolve
-    kaede "You and me. We keep everyone together. Deal?"
+    kaede "You and me keep everyone together. No backing out, I wrote it in pen."
     hide screen writing with quick_dissolve
-    h "Deal."
     return
 
 
@@ -198,58 +184,57 @@ label ft_kaede_2:
 
 label ft_kaede_3:
     "The padlock was gone."
-    "The piano's lid was propped open, and on the music stand sat a sheet of pink paper folded into a heart."
+    "The lid was propped open, and on the music stand sat a sheet of pink paper folded into a heart."
 
     show kaede neutral as ft_partner
-    kaede "Don't touch it. You can read it. Just... don't touch the piano."
+    kaede "Don't touch it. Read it if you want. Don't touch the piano."
 
     show screen writing(["FOR OUR DARLING PIANIST {font=DejaVuSans.ttf}♥{/font}", "PLAY SOMETHING HAPPY!"])
     with quick_dissolve
-    "Big, loopy handwriting. Like a kid's. Or like someone pretending very hard to be one."
+    "Big loopy handwriting. A grown-up doing an impression of a kid."
     hide screen writing with quick_dissolve
 
     h "He unlocked it for you."
     show kaede angry as ft_partner
-    kaede "He wants me to play. So everyone can hear the Ultimate Pianist doing exactly what she's told."
-    kaede "Which is why I'm not going to."
+    kaede "He wants me to play. So everyone hears the pianist doing exactly what she's told."
+    kaede "So I'm not."
     h "How long have you been standing here?"
     show kaede blush as ft_partner
-    kaede "...An hour? Maybe two. It's fine. It's a protest. Protests are supposed to be boring."
+    kaede "An hour. Maybe two. It's a protest. Protests are meant to be boring."
 
     show kaede worried as ft_partner
-    kaede "And there's something else."
-    "She reached past the heart and pressed a single key."
+    kaede "There's something else."
+    "She reached past the paper heart and pressed one key."
     play sound piano_a4
-    "A. It rang out clean and bright, all the way to the back row."
-    kaede "That's perfect. Not close. {i}Perfect.{/i}"
-    kaede "A piano this size goes out of tune if you breathe on it. Somebody tuned this one. Recently. Like, last-night recently."
+    "An A. Clean, bright, all the way to the back of the hall."
+    kaede "That's perfect. Not close. {i}Perfect.{/i} A grand this size drifts if you breathe on it."
+    kaede "Somebody tuned it. Last night."
 
-    thought "The fridge restocks itself. The blackboard writes itself. And now somebody tunes pianos in the dark."
     h "So someone in here knows how to tune a piano."
-    kaede "Someone in here wanted me to {i}notice{/i} they know how."
-    "Neither of us said anything for a while. The note was still humming somewhere in the wood."
+    kaede "Someone in here wanted me to {i}know{/i} they know how."
+    "Neither of us said anything for a while. The note was still going somewhere in the wood."
 
-    h "You could play anyway, you know. Just not for him."
+    h "You could play anyway. Just not for him."
     show kaede neutral as ft_partner
     kaede "Then who for?"
-    h "You. Me. Anyone listening who isn't him."
-    "Kaede looked at the keys. Then at me. Then, slowly, she sat down."
-    kaede "...Okay. One thing. Short. And if he claps over the speakers, I'm stopping."
+    h "You. Me. Anybody listening who isn't him."
+    "She looked at the keys. At me. Then she sat down."
+    kaede "...One thing. Short. If he claps over the speakers, I'm stopping."
 
     play music roll_call_fragment noloop fadeout 1.5
-    "It was only a few bars. Soft, careful, a little sad."
-    "Then it stopped, right in the middle of a phrase. Like a question nobody had answered yet."
+    "A few bars. Soft, careful, a little sad."
+    "Then it stopped in the middle of a phrase, like a question left hanging."
 
-    h "What was that? It wasn't Debussy."
+    h "That wasn't Debussy."
     show kaede blush as ft_partner
-    kaede "No. It's... mine. I started writing it the first night here. I couldn't sleep."
-    kaede "It's not finished. I don't know how it ends yet."
-    h "It sounded good. Even unfinished."
-    kaede "Don't. I'll get weird about it."
+    kaede "No. It's mine. I started it the first night here, when I couldn't sleep."
+    kaede "I don't know how it ends yet."
+    h "It sounded good. Even without one."
+    kaede "Stop. I'll get weird about it."
     show kaede happy as ft_partner
-    kaede "But... thanks. That's the first thing I've played for anyone in this place. I'm glad it was for you and not for him."
+    kaede "...First thing I've played for anyone in this place. I'm glad it was you and not him."
 
-    "The speakers stayed silent the whole time. Somehow, that was worse than clapping."
+    "The speakers stayed silent the whole time. Somehow that was worse than clapping."
     return
 
 
@@ -257,107 +242,105 @@ label ft_kaede_3:
 
 label ft_kaede_4:
     "Kaede was sitting very still on the edge of the fountain, both hands pressed flat on her knees."
-    "It took me a second to understand why. She was trying to stop them shaking."
+    "It took me a second to see why. She was keeping them from shaking."
 
     h "Did you sleep?"
     show kaede blush as ft_partner
-    kaede "Define \"sleep.\""
+    kaede "Define sleep."
     h "Kaede."
-    kaede "I lay down. In a bed. For several hours. With my eyes closed for at least some of them."
-    "She tried to smile. It made it about halfway."
+    kaede "I lay down. In a bed. With my eyes shut. For some of it."
+    "She tried to smile. It got about halfway."
 
     show kaede sad as ft_partner
-    kaede "Can I tell you something, and you don't make it a big deal?"
-    h "I'll make it the smallest deal in the building."
-    kaede "I'm not scared of him. The headmaster. He's a cartoon with a microphone."
+    kaede "Can I tell you something without you making a face?"
+    h "No face. Promise."
+    kaede "I'm not scared of him. He's a cartoon with a microphone."
     kaede "I'm scared of me."
-    kaede "Every morning everyone looks at me. \"What's the plan, Kaede?\" And I say \"stay together,\" and they nod, and it works. For now."
-    kaede "But what if one morning I open my mouth and it isn't there anymore? What if I'm the first one who stops believing it?"
-    kaede "Then it's not just me giving up. It's everyone who was leaning on me."
+    kaede "Every morning everyone looks at me. \"What's the plan, Kaede?\" I say stay together, and they nod, and it holds."
+    kaede "What if one morning I open my mouth and it isn't there? What if I'm the first one who stops believing it?"
+    kaede "Then it isn't just me giving up. It's everyone who was leaning on me."
 
-    "Her hands had started shaking again. She looked at them like they belonged to someone else."
+    "Her hands had started again. She looked at them like they belonged to someone else."
 
     h "Can I try something?"
     show kaede worried as ft_partner
     kaede "...What kind of something?"
-    h "Count me in. Like you would before a piece."
-    "She stared at me. Then she laughed, short and surprised, like it had escaped."
+    h "Count me in. Like before a piece."
+    "She stared. Then a laugh got out of her before she could stop it."
     show kaede happy as ft_partner
     kaede "That's so dumb. Okay. Okay. Ready?"
     kaede "One... {w=0.4}two... {w=0.4}three... {w=0.4}four."
 
-    "We breathed on the count. In for four. Out for four. Again."
-    "The fountain dripped. Somewhere above us, a camera whirred and refocused. We kept counting anyway."
-    "By the fourth bar, her hands were still."
+    "We breathed on the count. In for four, out for four. Again."
+    "The fountain dripped. Above us a camera whirred and refocused. We kept counting."
+    "By the fourth bar her hands were still."
 
     show kaede neutral as ft_partner
     kaede "...Huh."
-    h "If you ever wake up and it's gone, the believing, come and tell me. I'll believe it for both of us until it comes back."
-    kaede "You don't even know what your own talent is."
-    h "Then I've got loads of room for other stuff."
+    h "If you ever wake up and it's gone, the believing, come and get me. I'll do it for both of us until it's back."
+    kaede "You don't even know your own talent."
+    h "So I've got plenty of room."
     show kaede blush as ft_partner
-    kaede "That is the worst logic I've ever heard."
+    kaede "That's terrible logic."
     show kaede happy as ft_partner
-    kaede "...Deal, though. Obviously. Deal."
-    thought "She kept tapping the count on her knee for a while afterwards. Quietly. Just to be sure."
+    kaede "...I'm holding you to it, though. Page one, top line."
+    thought "She kept tapping the count on her knee for a long time afterwards. Quietly. Just checking."
     return
 
 
 ## 5. Roll Call (Auditorium) ---------------------------------------------------------
 
 label ft_kaede_5:
-    "The auditorium was empty except for Kaede, the piano, and three hundred empty seats."
+    "The auditorium was empty except for Kaede, the piano, and a few hundred empty seats."
 
     show kaede happy as ft_partner
-    kaede "Okay! Sit. No, front row. Middle. That's the best seat in the house."
+    kaede "Sit. No, front row. Middle. Best seat in the house."
     h "Is this a concert?"
     show kaede blush as ft_partner
-    kaede "It's a very exclusive concert. Audience of one. Please hold your applause until the end. Actually, hold it forever, or I'll die."
+    kaede "A very exclusive one. Audience of one. Hold your applause until the end. Actually hold it forever, I'll die."
 
-    "She sat at the piano, cracked her knuckles, and then didn't play."
+    "She sat at the piano, cracked her knuckles, and didn't play."
     show kaede neutral as ft_partner
-    kaede "...I finished it. The thing from before. I figured out how it ends."
-    kaede "But I have to explain it first, or it's just a tune."
-    kaede "It's nineteen notes. That's the whole melody. Nineteen."
-    h "One for each of us."
+    kaede "I finished it. The thing from before. I worked out how it ends."
+    kaede "I have to explain it first, though, or it's just a tune."
+    kaede "The melody's nineteen notes. That's all of it. Nineteen."
+    h "One each."
     show kaede happy as ft_partner
-    kaede "One for each of us. Mondo's is low and stubborn. Ibuki's is way too high. Toko's comes in late and then refuses to leave."
+    kaede "One each. Mondo's is low and stubborn. Ibuki's is way too high. Toko's comes in late and then won't leave."
     show kaede worried as ft_partner
-    kaede "And it only works if they're all there. Take one away, any one, and it doesn't resolve. It just... hangs there. Waiting."
-    kaede "I tried. Believe me. I sat here for hours trying to make it work with eighteen."
-    kaede "It doesn't."
+    kaede "And it only works if they're all there. Take one out, any one, and it doesn't resolve. It just hangs."
+    kaede "I spent hours trying to make it work with eighteen. It won't."
 
     show kaede neutral as ft_partner
     "She put her hands on the keys."
-    kaede "Okay. Here it is. It's called \"Roll Call.\""
+    kaede "It's called \"Roll Call.\""
 
     play music roll_call noloop fadeout 1.5
-    "It started small. A few careful notes, like someone walking into a room full of strangers."
-    "Then more, crowding in, tripping over each other, not quite fitting. Climbing, and climbing, and never landing."
-    "And then one last note. Low and warm."
-    "And everything that had been hanging in the air just... settled."
+    "It started small. A few careful notes, like somebody walking into a room full of strangers."
+    "Then more, crowding in, tripping over each other, climbing and climbing and never landing."
+    "Then one last note. Low and warm."
+    "And everything that had been hanging in the air settled."
 
-    "For a moment, neither of us moved."
+    "Neither of us moved."
     h "That last note."
     show kaede blush as ft_partner
     kaede "...Yeah. That one's yours."
-    kaede "I couldn't find it for ages. Everything I tried there sounded wrong. Too bright, too sad, too much like somebody else."
-    kaede "Then I stopped trying to guess what your talent is, and just thought about you. Sitting on the edge of the fountain, counting me in."
+    kaede "It took forever. Everything I put there sounded wrong. Too bright, too sad, too much like somebody else."
+    kaede "Then I stopped trying to guess your talent and just thought about you on the edge of that fountain, counting me in."
     show kaede happy as ft_partner
     kaede "And there it was."
-    h "I'm the note that makes it resolve?"
+    h "I'm the note that makes it resolve."
     kaede "Don't let it go to your head. It's a very small note."
 
     show kaede neutral as ft_partner
-    kaede "[player_name]. Whatever that black bar on your file is hiding, I don't care. You're the last note. That's what I know about you."
-    kaede "So you have to make it out of here. All of us do. Otherwise the song doesn't work."
-    h "Then I guess we'd better all make it out."
+    kaede "Whatever that black bar's hiding, I don't care. You're the last note. That's what I know about you."
+    kaede "So you're getting out of here. All of us are. Otherwise the song doesn't work."
+    h "Then all nineteen of us had better make it."
     show kaede happy as ft_partner
-    kaede "Deal?"
-    h "Deal."
+    kaede "Roll call, every morning. I'm not skipping a single name."
 
     play sound roll_call_last
-    "She played the last note one more time, just that one, and let it ring until it faded into the dark."
+    "She played the last note once more, just that one, and let it ring until it was gone."
     $ persistent.kaede_route_clear = True
     return
 
@@ -368,13 +351,13 @@ label ft_kaede_5:
 label kaede_night_1:
     if bond("kaede") < 1:
         return
-    "A soft scrape at the door. A page torn from a notebook slid underneath, folded into a neat square."
+    "A scrape at the door. A notebook page slid under it, folded into a tight square."
     if bond("kaede") >= 2:
-        show screen writing(["BUDDY CHECK: STILL ALIVE?", "GOOD. SEE YOU AT BREAKFAST. —K {font=DejaVuSans.ttf}♪{/font}"])
+        show screen writing(["BUDDY CHECK: STILL ALIVE?", "GOOD. BREAKFAST. 7:30. —K {font=DejaVuSans.ttf}♪{/font}"])
     else:
         show screen writing(["THANKS FOR TODAY.", "(THE HUMMING IS STILL CLASSIFIED.) —K {font=DejaVuSans.ttf}♪{/font}"])
     with quick_dissolve
-    thought "I read it three times. Then I put it under my pillow, which is a thing I apparently do now."
+    thought "I read it three times and put it under my pillow. Apparently that's a thing I do now."
     hide screen writing with quick_dissolve
     return
 
@@ -383,26 +366,24 @@ label kaede_night_2:
     if bond("kaede") < 3:
         return
     "{i}Knock. Knock-knock.{/i}"
-    kaede "It's me. Don't open it. Rule five, wandering, et cetera."
+    kaede "It's me. Don't open it. Rule five, wandering, blah blah."
     h "Kaede? It's past ten."
-    kaede "I know. I just wanted to say goodnight to somebody and hear them say it back."
-    kaede "That sounds so dumb out loud."
+    kaede "I know. I just wanted to say goodnight to someone and hear it back."
     h "Goodnight, Kaede."
-    "A pause on the other side of the door. I could hear her smiling. I don't know how, but I could."
+    "Silence on the other side of the door. I could hear her smiling. I don't know how."
     if bond("kaede") >= 4:
-        kaede "Goodnight, [player_name]. ...One, two, three, four."
+        kaede "Night, [player_name]. ...One, two, three, four."
         h "One, two, three, four."
     else:
-        kaede "Goodnight, [player_name]. Same time tomorrow. Page one, top line."
-    "Footsteps, going away. Then her door, very quietly."
+        kaede "Night, [player_name]. Page one, top line."
+    "Footsteps going away. Then her door, very quietly."
     return
 
 ## Day 2 meeting: after the cafeteria briefing.
 label kaede_morning_2:
     if bond("kaede") < 2:
         return
-    "Across the table, Kaede caught my eye and tapped her notebook twice. Page one. Top line."
-    thought "Buddy check. Still alive."
+    "Across the table Kaede caught my eye and tapped her notebook twice. Page one. Top line."
     return
 
 ## Chapter 1 ending: after the report cards.
@@ -414,30 +395,29 @@ label kaede_after_motive:
     if kaede_lvl < 3:
         show kaede worried at spr_left
         with quick_dissolve
-        "Kaede was watching me from across the hall. She didn't come over. She just gave me a small, tight nod: {i}you okay?{/i}"
-        thought "I nodded back. I don't think either of us believed it."
+        "Across the hall, Kaede was looking at me. She didn't come over. Just a small, tight nod: {i}okay?{/i}"
+        "I nodded back. Neither of us was."
         hide kaede with quick_dissolve
         return
 
     show kaede worried at enter_left(0.3)
     with quick_dissolve
-    kaede "Hey. Hey. Look at me."
+    kaede "Hey. Look at me. Not at that. Me."
     kaede "I'm not going to ask what it says. I don't care what it says."
 
     if kaede_lvl < 5:
-        kaede "Whatever it is, we deal with it together. Buddy system. Page one, top line."
+        kaede "Whatever it is, you're on page one. That doesn't get crossed out."
         show kaede happy
-        kaede "Deal?"
-        h "...Deal."
+        kaede "Breakfast. 7:30. Be there, or I'm coming to get you."
         hide kaede with quick_dissolve
         return
 
-    "She took my tablet out of my hands, turned it face down on the seat, and left it there."
+    "She took the tablet out of my hands, turned it face down on the seat, and left it there."
     show kaede neutral
-    kaede "Nineteen notes, remember? Doesn't matter what's written on any of them."
-    kaede "You're still the last one. You're still the one that makes it resolve."
-    "She hummed it. Under her breath, right there in the middle of the shouting. Eighteen notes that never land."
-    "And then the nineteenth."
+    kaede "Nineteen notes. Doesn't matter what's written on any of them."
+    kaede "You're still the last one. Still the one that makes it land."
+    "She hummed it, right there in the middle of the shouting. Eighteen notes that never settle."
+    "Then the nineteenth."
     show kaede happy
     kaede "See? Still works."
     thought "For the first time since the screen lit up, I could breathe."

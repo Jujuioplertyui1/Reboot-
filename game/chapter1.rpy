@@ -1,21 +1,20 @@
 ## chapter1.rpy #################################################################
 ##
 ## Chapter 1: EXTRACURRICULAR. Three days of school life. Each day has a short
-## story beat, then Free Time (freetime.rpy) on a clickable campus map. Ends
-## with the first motive.
+## story beat, then Free Time (freetime.rpy), walking between rooms from the
+## ground floor. Ends with the first motive.
 
 default persistent.ch1_clear = False
 default dorm_looked = set()
 
-## Dorm room hotspots, placed on images/bg/dorm.png.
-define DORM_SPOTS = [
-    Spot("handbook", _("e-Handbook"), rect=(590, 320, 120, 72), hint=_("Glowing pink on the desk.")),
-    Spot("bed", _("Bed"), rect=(36, 320, 410, 240)),
-    Spot("monitor", _("Wall monitor"), rect=(556, 56, 168, 98)),
-    Spot("window", _("Window"), rect=(840, 110, 210, 246)),
-    Spot("door", _("Door"), rect=(1086, 146, 168, 340), hint=_("There's a nameplate.")),
-    Spot("shower", _("Shower"), rect=(466, 146, 78, 198)),
-]
+## Your dorm room, placed by the layout of images/bg/dorm.png.
+define DORM_SPOTS = room_things("dorm", {
+    "handbook": _("e-Handbook"),
+    "bed": _("Bed"),
+    "monitor": _("Monitor"),
+    "window": _("Window"),
+    "shower": _("Shower"),
+}) + room_exits("dorm", labels={"door": _("Ground floor")})
 
 define CH1_RULES = [
     _("You live inside the academy now. Leaving is not on the timetable."),
@@ -41,29 +40,30 @@ label chapter1:
     show proctor normal at proctor_float, crt_flicker
     with flash_pink
 
-    p "Gooood morning, students! It is now 7:00 AM. Night hours are over!"
+    p "Gooood morning! It is 7:00 AM, and night hours are over!"
 
     show proctor laugh
-    p "Rise and shine, and get ready for another wonderful day of school life! Ah-hah-hah!"
+    p "Up you get! Another glorious day of school life awaits! Ah-hah-hah!"
 
     hide proctor with flash_pink
 
-    "I'd slept in my clothes. I didn't remember lying down."
+    "I'd slept in my clothes, on top of the covers, with my shoes on."
 
-    thought "A dorm room with my name on the door. Like they'd been expecting me for years."
+    "My name on the door, a bed made up with new sheets, a desk, a lamp. A room somebody got ready for me."
 
     $ dorm_looked = set()
 
 label ch1_dorm:
 
     window hide
-    call screen investigate(DORM_SPOTS, dorm_looked,
-        title=_("YOUR ROOM"),
-        hint=(_("Look around before you head out.") if "handbook" not in dorm_looked else _("Everyone's meeting in the cafeteria.")),
-        exit=(_("GO TO THE CAFETERIA") if "handbook" in dorm_looked else None))
+    call screen investigate(DORM_SPOTS, dorm_looked, title=_("YOUR ROOM"))
 
-    if _return == "exit":
-        jump ch1_day1_meeting
+    if _return.startswith("go:"):
+        if "handbook" not in dorm_looked:
+            "On my way to the door, the tablet on the desk lit up pink and chimed. I went back for it."
+            $ dorm_looked.add("handbook")
+            call dorm_handbook
+        jump ch1_day1_lobby
 
     $ dorm_looked.add(_return)
     call expression "dorm_" + _return
@@ -71,84 +71,92 @@ label ch1_dorm:
 
 
 label dorm_handbook:
-    "A slim pink tablet, already switched on. My name across the top. My talent: a black bar."
-    "There's a map of the ground floor, a list of everyone's names, and a page called SCHOOL RULES."
+    "A thin pink tablet, already on. My name across the top. Under it, a black bar."
+    "A map of the ground floor, a class list, and a page headed SCHOOL RULES."
     call screen handbook_rules(CH1_RULES)
-    thought "Rule five is new. \"Dealt with.\" Very cosy."
-    thought "Okay. Cafeteria. Kyoko said to meet there."
+    thought "\"Dealt with.\" Nothing in here says by whom."
     return
 
 label dorm_bed:
-    "The sheets are new. The pillow still has the fold lines from the packet."
-    thought "Someone made this bed for me. I'm trying very hard not to think about it."
+    "New sheets. The pillowcase still has the fold creases from the packet."
+    thought "Somebody made this bed. Somebody stood here and tucked the corners in."
     return
 
 label dorm_monitor:
-    "Every room has its own monitor. So the headmaster can wish each of us good morning personally."
-    thought "Or watch us sleep. Probably both."
+    "A monitor of my own. So the headmaster can say good morning to each of us personally."
+    thought "Or watch us sleep. Same thing, to him."
     return
 
 label dorm_window:
-    "Bolted plates again. This time I don't even bother pulling."
-    "There's a sticky note on the steel, in the same cheerful handwriting as the blackboard."
+    "More bolted plates. A sticky note on the steel, in the blackboard's handwriting."
     show screen writing(["THE VIEW IS OVERRATED. {font=DejaVuSans.ttf}♥{/font}"])
     with quick_dissolve
     hide screen writing with quick_dissolve
     return
 
-label dorm_door:
-    show screen writing(["[player_name!u]", "TALENT: {font=DejaVuSans.ttf}████████{/font}"], PAPER)
-    with quick_dissolve
-    thought "Even the door doesn't know."
-    hide screen writing with quick_dissolve
+label dorm_shower:
+    "A tiny shower room. The door locks from the inside."
+    thought "First lock in this building that's on my side."
     return
 
-label dorm_shower:
-    "A small shower room. There's a lock on the inside of the door."
-    "It's the only lock in this place that's on {i}my{/i} side."
-    return
+
+label ch1_day1_lobby:
+
+    scene bg lobby with quick_dissolve
+
+    "The ground floor was already awake. Doors banging, someone calling a name, footsteps all heading the same way."
+
+label ch1_day1_lobby_loop:
+
+    window hide
+    call screen investigate(room_exits("lobby", locked=("library", "garden", "gym", "classroom", "hall")), title=_("GROUND FLOOR"))
+
+    if _return == "go:cafeteria":
+        jump ch1_day1_meeting
+    if _return == "go:dorm":
+        thought "I just got out of there."
+    else:
+        "Locked. The footsteps were all going the other way, toward the cafeteria."
+    jump ch1_day1_lobby_loop
 
 
 label ch1_day1_meeting:
 
-    scene bg corridor with quick_dissolve
-    "The dorm corridor was already busy. Doors opening, people blinking in the pink light."
-
     scene bg cafeteria with pink_slash
 
-    "Almost everyone was already in the cafeteria. Daichi was at the stove, because of course he was."
+    "Most of the class was already there. Daichi was at the stove, obviously."
 
     show kaede neutral at spr_left
     show kyoko at spr_right
     with quick_dissolve
 
-    kaede "Okay! Is everyone here? Mondo, sit down, the chair didn't do anything to you. Kyoko, you went the furthest yesterday. What did you find?"
+    kaede "Okay! Is that everyone? Mondo, the chair didn't do anything to you, sit down. Kyoko, you went the furthest last night. Go."
 
-    kyoko "The front entrance is sealed with a vault door. Every window has plates. The stairs to the second floor are shuttered."
+    kyoko "The main entrance is a vault door. Every window is plated. The stairs to the second floor are behind a shutter."
 
-    kyoko "What's open: the classrooms, the auditorium, this cafeteria, a library, a gym, and an indoor garden."
+    kyoko "Open to us: our classroom, the auditorium, the cafeteria, the library, the gym and a garden. Plus the dorms."
 
     show noa at spr_center
     with quick_dissolve
 
-    n "No signal anywhere. No wi-fi. Nothing."
+    n "No signal anywhere. Not even a dead network to get into. Just nothing."
 
     show kaede worried
-    kaede "So we're really, actually stuck."
+    kaede "So we're stuck. Like, really stuck."
 
     hide noa
     show daichi happy at spr_center
     with quick_dissolve
 
-    d "Hey, hey. Stuck with breakfast, though! Miso soup, rice, grilled fish. Fridge refilled itself overnight. Spooky, but delicious."
+    d "Stuck with breakfast, though! Miso, rice, grilled mackerel. Fridge filled itself overnight. Creepy. Delicious."
 
     hide kyoko
     show toko angry at spr_right
     with quick_dissolve
 
-    toko "D-don't eat it! What if it's poisoned? What if {i}he{/i} poisoned it?"
+    toko "D-don't eat that! It could be poisoned! He could've poisoned it!"
 
-    d "Who, me? I'm literally eating it right now."
+    d "Who, me? I'm eating it. Look. Chewing."
 
     toko "That's exactly what a poisoner would do!"
 
@@ -160,33 +168,29 @@ label ch1_day1_meeting:
     show proctor laugh at proctor_float, crt_flicker
     with flash_pink
 
-    p "Ah-hah-hah! What a lively breakfast! I'm so proud of you all!"
+    p "What a lively breakfast! Teacher is so proud!"
 
     show proctor normal
-    p "Since you're all being so well-behaved, I'm declaring today an official {b}Free Time{/b} day!"
-
-    p "Wander around! Get to know each other! Make some {i}precious memories{/i}!"
+    p "Since everyone's behaving, today is officially a {b}Free Time{/b} day. No lessons! Mingle! Bond!"
 
     show proctor laugh
-    p "After all, it's {i}so{/i} much more meaningful to rewrite the story of someone you actually know! Ah-hah-hah!"
+    p "After all, a story's so much better when you know the character you're cutting out of it! Ah-hah-hah!"
 
     hide proctor with flash_pink
 
     show kaede neutral at spr_left
     with quick_dissolve
 
-    kaede "...Okay. Let's all just ignore that last part."
+    kaede "...We're ignoring that last bit."
 
     show kaede happy
-    kaede "But he's right about one thing, and I hate that he is. We should get to know each other. If we actually trust each other, his little game doesn't work."
+    kaede "But he's accidentally right about one thing, and it's killing me. We should get to know each other. If we actually trust each other, his game doesn't work."
 
-    kaede "So let's spend some time together today. All of us. Deal?"
-
-    thought "Spend time with people. Learn who they are. I can do that."
-
-    thought "Maybe it's the only thing I {i}can{/i} do."
+    kaede "So nobody hides in their room today. That's an order. A friendly order."
 
     hide kaede with quick_dissolve
+
+    thought "Learn who they are. I can do that much."
 
     call freetime(1, 2)
 
@@ -200,14 +204,12 @@ label ch1_day1_night:
     play sound sfx_chime
     show proctor normal at proctor_float, crt_flicker
     with flash_pink
-    p "It is now 10:00 PM! Night hours have begun. The cafeteria and gym are now locked. Sweet dreams! Or not! Ah-hah-hah!"
+    p "It is 10:00 PM! Night hours have begun. The cafeteria and gym are now locked. Sweet dreams! Or the other kind! Ah-hah-hah!"
     hide proctor with flash_pink
 
     call kaede_night_1
 
-    "I lay in the dark and replayed the day. The names. The faces. The jokes that didn't quite land."
-
-    thought "It's been one day. It already feels like a month."
+    "I lay in the dark and ran through the names. Matched them to faces. Got two wrong and fixed them."
 
     scene black with eyes_close
     $ renpy.pause(0.8, hard=True)
@@ -223,28 +225,28 @@ label ch1_day1_night:
     show mondo angry at spr_right
     with quick_dissolve
 
-    mondo "I tried the vault door again last night. Didn't even scratch it."
+    mondo "Hit the vault door again last night. Didn't even dent it."
 
-    kaede "Mondo! That was during night hours! You could've gotten hurt!"
+    kaede "Mondo! That was during night hours! What if it had done something to you?"
 
-    mondo "Better me than somebody who can't take a hit."
+    mondo "Then it does it to me, and not to someone who can't take it."
 
     hide mondo
     show chiaki at spr_right
     with quick_dissolve
 
-    chiaki "...I counted the cameras on my way here. There's two more than yesterday."
+    chiaki "...There's two more cameras than yesterday. I counted on the way here."
 
     show kaede sad
     kaede "Two more?"
 
-    chiaki "Mm. Someone's adding them. At night. While we sleep."
+    chiaki "Mm. Someone's placing them at night. Like a level getting harder while you're on the pause screen."
 
-    thought "Someone. Not something. Someone."
+    thought "Someone. Not something. Someone with a ladder."
 
     hide chiaki
     show kaede neutral
-    kaede "Okay. Same as yesterday. Stay in pairs, keep talking to each other. We're stronger together."
+    kaede "Okay. Same plan as yesterday. Stay in pairs. Keep talking. Nobody disappears."
 
     call kaede_morning_2
 
@@ -262,12 +264,10 @@ label ch1_day2_night:
     play sound sfx_chime
     show proctor normal at proctor_float, crt_flicker
     with flash_pink
-    p "Night hours! Lights out! Remember: wandering is {i}strictly{/i} prohibited!"
+    p "Night hours! Lights out! And remember: wandering is {i}strictly{/i} prohibited!"
     hide proctor with flash_pink
 
-    "Somewhere down the corridor, a door clicked shut. Then another."
-
-    thought "Everyone's locking up. Good. ...Right?"
+    "Down the corridor, a door clicked shut. Then another. Then all of them."
 
     call kaede_night_2
 
@@ -285,23 +285,21 @@ label ch1_day2_night:
     show leon at spr_right
     with quick_dissolve
 
-    sonia "Has anyone else noticed? The headmaster has been very quiet since yesterday."
+    sonia "Has anyone noticed? The headmaster has not said a word since yesterday morning."
 
-    leon "Dude, don't jinx it. Quiet is good. Quiet is the best thing that's happened all week."
+    leon "Dude. Don't jinx it. Quiet's the best thing that's happened all week."
 
     hide leon
     show shuichi sad at spr_right
     with quick_dissolve
 
-    shuichi "...Quiet usually means someone's preparing something."
+    shuichi "...When someone goes quiet, it's usually because they're getting something ready."
 
-    sonia "How ominous. I am both frightened and slightly thrilled."
+    sonia "How ominous. I am terrified, and also a tiny bit thrilled."
 
     hide sonia
     hide shuichi
     with quick_dissolve
-
-    thought "Whatever's coming, I want to spend today with people. Not hiding."
 
     call freetime(3, 2)
 
@@ -316,58 +314,58 @@ label ch1_motive:
     show proctor angry at proctor_float, crt_flicker
     with flash_pink
 
-    p "Attention! Attention! All students report to the Auditorium {b}immediately{/b}!"
+    p "Attention! All students to the Auditorium. {b}Now{/b}."
 
     show proctor laugh
-    p "It's time for a little... {i}extracurricular activity{/i}!"
+    p "Time for a little {i}extracurricular activity{/i}!"
 
     hide proctor with flash_pink
 
     scene bg hall with glitch_cut
 
-    "Everyone came. Nobody wanted to find out what happened if they didn't."
+    "Everyone came. Nobody wanted to find out what happened to the ones who didn't."
 
     play sound sfx_doom
     play music bgm_proctor fadein 1.0
     show proctor laugh at proctor_popup
     with flash_white
 
-    p "Three whole days and nobody's graduated! I'm {i}so{/i} disappointed in you all!"
+    p "Three whole days, and not one graduate! I've never been so disappointed in a class!"
 
     show proctor normal
-    p "You know what I think the problem is? Motivation! You don't have any!"
+    p "I've had a think, and I know the problem. Motivation! You've got none!"
 
     p "So I've prepared a little gift for each of you. Check your e-Handbooks!"
 
     play sound sfx_tablets
-    "Nineteen tablets chimed at once. A new page had appeared. REPORT CARD."
+    "Nineteen tablets chimed at once. A new page: REPORT CARD."
 
     show proctor laugh
-    p "Inside: one secret. The one thing about you that you'd least like the world to know!"
+    p "Inside each one, a secret. The thing about you that you'd least like anybody to know."
 
     play music bgm_motive fadeout 0.3
     show proctor angry
     $ splat()
-    p "In forty-eight hours, every single one of them gets broadcast. To your families. To your fans. To {i}everyone{/i}." with shock_shake
+    p "In forty-eight hours, every one of them goes out. To your families, your fans, your whole wide world." with shock_shake
 
-    p "Unless... someone graduates first. Ah-hah-hah!"
+    p "Unless somebody graduates first. Ah-hah-hah!"
 
     play sound sfx_glitch
     hide proctor with flash_pink
 
-    "The room erupted. People shouting, people crying, people very carefully not looking at their screens."
+    "The room came apart. Shouting. Someone crying. Most people holding their tablets face-down against their chests."
 
     show sayaka sad at spr_left
     show fuyuhiko angry at spr_right
     with quick_dissolve
 
-    "Sayaka had gone completely white. Fuyuhiko was gripping his tablet so hard the case cracked."
+    "Sayaka had gone white to the lips. Fuyuhiko was gripping his tablet so hard the case cracked."
 
     hide sayaka
     hide fuyuhiko
     with quick_dissolve
 
-    thought "I didn't want to look. I looked."
+    thought "I wasn't going to look."
 
     call screen big_statement("REPORT CARD", "[player_name!u]")
 
@@ -384,18 +382,18 @@ label ch1_motive:
 
     kyoko "[player_name]. You've gone pale."
 
-    h "I— it's nothing. It doesn't make any sense."
+    h "It's nothing. It doesn't even make sense."
 
     show kyoko smug
-    kyoko "Things that don't make sense are usually the most important ones. Keep that in mind."
+    kyoko "The parts that don't make sense are where I'd start."
 
     hide kyoko with quick_dissolve
 
     call kaede_after_motive
 
-    thought "Forty-eight hours."
+    thought "Forty-eight hours. Nineteen secrets. One way out."
 
-    thought "Nineteen secrets. One way out. And a classmate who now has a very good reason to rewrite someone's ending."
+    thought "And now somebody in this building has a reason to take it."
 
     stop music fadeout 1.5
     scene black with slow_fade

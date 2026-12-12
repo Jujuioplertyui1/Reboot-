@@ -12,11 +12,11 @@ screen extras():
         vbox:
             spacing 22
 
-            use extras_card(_("CAST PROFILES"), _("Everyone enrolled at Hollow Spire, with talents and short, spoiler-free profiles. Shows your Free Time bonds and previews each character's expressions."),
+            use extras_card(_("CAST PROFILES"), _("Everyone enrolled at Hollow Spire: talents, profiles, and how close you've got."),
                 ShowMenu("cast"), 0)
 
             if main_menu:
-                use extras_card(_("TRUTH BULLET DEMO"), _("Try the class-trial debate UI: aim a truth bullet at the weak point in a scrolling argument."),
+                use extras_card(_("TRUTH BULLET DEMO"), _("A taste of the Class Review: one argument, three bullets, one lie."),
                     Start("debate_demo"), 1)
             else:
                 use extras_card(_("TRUTH BULLET DEMO"), _("Available from the main menu."), None, 1)

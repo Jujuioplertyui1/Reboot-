@@ -125,9 +125,6 @@ screen name_entry(initial):
 
             hbox:
                 xfill True
-                text "Letters, numbers and spaces. Up to [NAME_MAX] characters. Leave it empty to use \"[NAME_DEFAULT]\".":
-                    font FONT_BODY size 19 color PAPER_DIM
-                    xmaximum 470
                 text "{}/{}".format(len(name_draft), NAME_MAX):
                     font FONT_DISPLAY size 28 xalign 1.0
                     color (PINK if len(name_draft) >= NAME_MAX else PAPER)
@@ -183,8 +180,6 @@ screen name_confirm(name):
                     padding (24, 4, 26, 6)
                     at reg_stamp_in
                     text _("ENROLLED") font FONT_DISPLAY size 40 color INK
-
-            text _("Classmates will call you by this name.") font FONT_BODY size 21 color PAPER_DIM
 
             null height 10
 

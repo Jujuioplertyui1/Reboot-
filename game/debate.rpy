@@ -240,9 +240,6 @@ screen debate(trial):
                     text "LOADED:" font FONT_DISPLAY size 20 color YELLOW
                     text bullet.desc font FONT_BODY size 19 color PAPER xmaximum 700
 
-            text _("Click a {color=#ffe14a}yellow weak point{/color} to fire. Switch bullets with {font=DejaVuSans.ttf}←→{/font} or the mouse wheel."):
-                font FONT_UI size 16 color PAPER_DIM xalign 0.5
-
     ## Cycle statements.
     timer trial.seconds_per_line repeat True action [
         SetScreenVariable("idx", (idx + 1) % len(trial.lines)),
@@ -336,9 +333,6 @@ screen debate_hit(good=True):
                 outlines [ (8, PAPER, 0, 0) ]
                 align (0.5, 0.48)
                 at hit_text_in, glitch_loop(0.4)
-            text _("That bullet doesn't cut it. Try again."):
-                font FONT_UI size 26 color PAPER
-                xalign 0.5 ypos 470
 
     timer 0.01 action Play("audio", "audio/sfx_slam.wav" if good else "audio/sfx_glitch.wav")
     key "dismiss" action Return()
@@ -355,7 +349,7 @@ label debate_demo:
     show kyoko at spr_left
     show leon at spr_right
 
-    narrator "{b}TRUTH BULLET DEMO{/b}. Find the contradiction and shoot it down."
+    kyoko "Let's go through it again. Slowly. Something in what we've heard so far doesn't hold up."
 
     $ demo_trial = Debate(
         lines=[
@@ -374,13 +368,13 @@ label debate_demo:
 
     call debate(demo_trial)
 
-    show kyoko happy
-    kyoko "Exactly. The windows are sealed with bolted steel plates. Nobody left that way."
+    show kyoko smug
+    kyoko "The plates are bolted on from the inside. Nobody went out that window, Leon."
     show leon shocked
-    leon "Wh-what?! Okay, okay, my bad!"
+    leon "Wh— okay, okay! I was just spitballin', jeez!"
 
     $ splat()
-    "{b}DEMO COMPLETE.{/b} Build your own with Debate(), DebateLine() and TruthBullet(). See debate.rpy."
+    kyoko "So the door was locked from the inside, and the windows were sealed. Then the question is who never left the room."
 
     $ quick_menu = True
     return
