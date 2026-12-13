@@ -47,12 +47,19 @@ define EXPRESSION_ALIASES = {
 }
 
 ## Until someone has art for a face, show the closest one they do have.
-## (A real file always wins: add kaede_sad.png and `kaede sad` uses it.)
+## Anything not listed falls back to their neutral.
+## (A real file always wins: add maki_angry.png and `maki angry` uses it.)
 define ART_STANDINS = {
-    ## Kaede has idle (neutral) and embarrassed (blush). The embarrassed one
-    ## is a strained, nervous smile, which reads right for worried or upset.
-    "kaede": {"happy": "neutral", "smug": "neutral", "sad": "blush", "despair": "blush",
-              "shocked": "blush", "angry": "blush"},
+    ## Kaede: idle (neutral, already a smile), embarrassed (blush) and
+    ## disappointed (sad, which `worried` uses too). The disappointed face
+    ## covers anything upset.
+    "kaede": {"happy": "neutral", "smug": "neutral", "despair": "sad", "angry": "sad",
+              "shocked": "sad"},
+    ## Kyoko: idle (neutral), proud (smug) and a pout (blush). Her happy is
+    ## the proud half-smile; anything colder is her neutral.
+    "kyoko": {"happy": "smug"},
+    ## Maki: flustered (blush), plus a calm face made from it by
+    ## tools/calm_face.py (neutral), which covers everything else.
 }
 
 ## Who is talking right now (a cast tag, "player", or None). Set by the

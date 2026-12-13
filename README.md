@@ -24,15 +24,15 @@ announces that there is only one way out.
 * **Prologue** (`game/script.rpy`), about 20 minutes:
   * the academy gate, then a glitch-out and eyes-closing blackout
   * waking up in the sealed classroom: the windows, blackboard, camera, monitor, light and your desk can be examined. The door is locked until PROCTOR's announcement interrupts after three, then the way out opens.
-  * the lobby, where every door but the hall's is locked, then the auditorium: Mika, Daichi and Noa, then the fifteen other classmates standing in two neat rows as silhouettes. Click one to introduce yourself (freeze-frame **intro card**). They stay in full colour once you've met.
+  * the lobby, where every door but the hall's is locked, then the auditorium: Mika, Daichi and Noa, then the fifteen other classmates standing in two neat rows, one up on the stage and one in the aisle, as silhouettes. Click one to introduce yourself (freeze-frame **intro card**). They stay in full colour once you've met.
   * PROCTOR's reveal of the "one way to graduate", Mondo's outburst, the e-Handbook rules, and the class deciding to stick together
 * **Chapter 1: EXTRACURRICULAR** (`game/chapter1.rpy`):
   * Day 1: your dorm room (e-Handbook, bed, monitor, ...), out through the lobby to the cafeteria for the first morning meeting, PROCTOR declaring Free Time
   * three days of **Free Time** with short story beats each morning and night
   * the first motive: everyone's secret "Report Card", and the player's own unsettling one
 * **Free Time** (`game/freetime.rpy`, `game/hangouts.rpy`): you start each slot in the lobby and walk through a door (the tag shows who's inside) into one of six rooms where classmates stand around (see below). Click one to walk over: they say hello, then a "Spend time with...?" card. Going back to your dorm and lying on the bed sits the slot out. **BOND UP** cards show hearts and a note about them. Two hangout scenes for each classmate (five for Kaede), clickable props in every room, and a short chat with anyone you've maxed out. Bonds show in **Extras > Cast**.
-* **Kaede's route** (`game/route_kaede.rpy`), talk only for now: five Free Time scenes, each in a set room (she waits where her next scene happens), building to "Roll Call", a short piano piece she writes for the class: nineteen notes, one per student. Chapter 1 has small beats that change with your bond: a note under your door, a goodnight through it, a look across the table, and what she does when the motive hits.
-* **Background characters** (`game/bgchars.rpy`): classmates stand in rooms full-body, sized by perspective from where their feet are. The stand points come from `layout.json` (see below), spaced so nobody hides behind anyone else. A few people have a favourite spot (Kaede at the hall piano or by the garden fountain). Hover one to outline them, click to walk over; everyone else stays in the room, dimmed, while you talk. Real room art if the character has it (`<tag>_bg.png`), otherwise a mannequin in their colour.
+* **Kaede's route** (`game/route_kaede.rpy`), talk only for now: five Free Time scenes, each in a set room (she waits where her next scene happens), building to "Roll Call", a short piano piece she writes for the class: nineteen notes, one per student. Someone has muted the auditorium's grand with felt woven through the strings, and she plays it anyway. Whenever she's in the auditorium she's at that piano, and she gets up when you come over. Chapter 1 has small beats that change with your bond: a note under your door, a goodnight through it, a look across the table, and what she does when the motive hits.
+* **Background characters** (`game/bgchars.rpy`): classmates stand in rooms full-body, sized by perspective from where their feet are. The stand points come from `layout.json` (see below), spaced so nobody hides behind anyone else. A few people have a favourite spot (Kaede at the auditorium piano, or by the garden fountain). Hover one to outline them, click to walk over; everyone else stays in the room, dimmed, while you talk. Real room art if the character has it (`<tag>_bg.png`), otherwise a mannequin in their colour.
 * **Shared effects** (`game/fx.rpy`): transforms (`slam_in`, `glitch_loop`, `glitch_once`, speed lines), transitions (`pink_slash`, `glitch_cut`, `shock_shake`, pink/white flashes, diagonal wipe, eyes open/close), one-call effects (`$ shock()`, `$ splat()` / `call ink_splat`, `$ glitch()`) and reusable screens (`chapter_card`, `intro_card`, `big_statement`, `writing`).
 * **Pop-art-noir UI** (`game/theme.rpy`, `game/screens.rpy`): the palette and fonts are defined once in `theme.rpy`. The rest of the UI is built from white masks in `game/gui/ui/` that are tinted with that palette at runtime. It has an angular dialogue slab with a halftone texture, a nameplate tab in each speaker's colour, slanted choice buttons that shake on hover, and game menus with a diagonal pink slab and a torn-paper edge. Buttons tilt, flash and tick on hover.
 * **Quick buttons** (`quick_row` in `screens.rpy`): Back, Log, Auto, Skip, Save, Load and Settings sit in a small row inside the bottom-right corner of the dialogue box, dim until hovered, and only appear while someone is talking. On touch screens there are four bigger ones.
@@ -61,7 +61,7 @@ announces that there is only one way out.
 
 ## Placeholder art, and the audio
 
-There is no hand-made art yet (apart from Kaede's sprites). Everything else is generated by scripts so the project runs out of the box:
+Hand-made art so far: Kaede's, Kyoko's and Maki's sprites and room figures, and the auditorium (a painting of the piano room, plus the same room with Kaede at the piano). Everything else is generated by scripts so the project runs out of the box:
 
 ```bash
 pip install pillow numpy
@@ -71,6 +71,8 @@ python3 tools/make_ui.py    # UI masks (dialogue box, buttons, menus), splatters
 ```
 
 `make_bgs.py` builds each room out of boxes measured in metres and draws it through one camera (eye height 1.55 m). Because the floor in the picture is a real floor, it also knows exactly where the doors and props landed on screen and how big a person is at any spot. It writes all of that to `game/images/bg/layout.json`, which the game reads at startup: clickable rectangles (`spots`), doors (`exits`), stand points (`stands`), favourite spots (`fav`) and the hall's two rows (`crowd`). Run it with room names to redo only those: `python3 tools/make_bgs.py hall garden`.
+
+**Painted rooms.** A room listed in `PAINTED` (near the bottom of `make_bgs.py`) uses a painting from `art/source/bg/` instead of being drawn, scaled to 1280x720, with its layout measured on the painting by hand. The auditorium is one. Its `seated` entry says Kaede is painted into a second version of the room (`bg hall_kaede`): while she's there the game shows that version, puts a click target exactly over her (`kaede_piano.png`, the outline you see on hover), keeps everyone else from standing in front of her, and switches back to the empty room when she gets up to talk. To use another painting, put it in `art/source/bg/` and give it an entry in `PAINTED`.
 
 The audio is built from real recordings, not synthesised. `tools/make_audio.py` downloads the source files it needs once (into `tools/.cache/`, not committed), then cuts, plays and levels them. It needs numpy and ffmpeg with libvorbis:
 
@@ -104,16 +106,22 @@ python3 tools/cutout.py Background_kaede_1.png kaede bg     # room figure: full 
 ```
 
 * Extra room poses are `bg2`, `bg3`, ...; the game picks one per day.
-* Names like `idle`, `embarrassed`, `shy`, `smile`, `worried` and `surprised` are aliases for the eight expressions (see `EXPRESSION_ALIASES` in `sprites.rpy`). `ART_STANDINS` says which face to use while one is missing (Kaede's "sad" shows her blush art for now).
+* Names like `idle`, `embarrassed`, `shy`, `smile`, `worried` and `surprised` are aliases for the eight expressions (see `EXPRESSION_ALIASES` in `sprites.rpy`). `ART_STANDINS` says which face to use while one is missing: Kyoko's "happy" is her proud half-smile, Kaede's "angry" is her disappointed face.
+* Options for awkward drawings: `--crop L,T,R,B` (use only part of the image, e.g. to drop a grey strip at the edge), `--blank L,T,R,B` (paint over a shadow or watermark), `--clear-floor` (a floor shadow or reflection under the feet) and `--feather N` (fade out a braid or sleeve that runs off the edge of the drawing instead of leaving a straight cut). The soft pixels just outside the outline are cleaned up automatically, so pale hair on a white background doesn't leave a light rim in dark rooms.
+* Every cut is written to `art/source/cuts.txt` with its options, so any sprite can be redone from the copy in `art/source/` by running its line again.
+
+**From a painted scene**, `tools/cut_from_scene.py` cuts a character out with OpenCV's GrabCut, from a box around them and a few points marked as background or as them. That's how Kaede at the piano was made; its full command is in `cuts.txt`.
+
+**A calm face from flustered art**, `tools/calm_face.py` takes the blush off the cheeks and paints out sweat drops. Maki's neutral is made this way from her flustered drawing (her `blush` is the drawing itself). Replace `maki_neutral.png` with a real drawing any time. Both OpenCV tools need `pip install opencv-python-headless`.
 
 | File | What it is |
 | --- | --- |
-| `game/images/bg/*.png` | gate, classroom, hall, lobby, dorm, cafeteria, library, gym, garden, and the intro-card background (`card.png`) |
+| `game/images/bg/*.png` | gate, classroom, hall (the auditorium painting) and `hall_kaede` (the same room with Kaede at the piano), lobby, dorm, cafeteria, library, gym, garden, and the intro-card background (`card.png`) |
 | `game/images/bg/layout.json` | where the clickable things, doors and standing spots are in each background. If a replacement picture moves things around, edit the rectangles here (or the room in `make_bgs.py` and re-run it). |
 | `game/images/title/*.png` | title-screen layers: sky, glow, academy, fog, gate, and the shade behind the menu |
 | `game/images/char/*.png` | Mika, Daichi, Noa (620×720 silhouettes, used as their neutral art) |
 | `game/images/characters/<tag>/` | cast sprites (see above) and room figures (`<tag>_bg.png`), plus `_placeholder/silhouette.png` and `_placeholder/figure.png` (the room mannequin) |
-| `art/source/` | the original drawings the cut-outs were made from |
+| `art/source/` | the original drawings the cut-outs were made from, `bg/` (the auditorium paintings) and `cuts.txt` (the command that made each cut) |
 | `game/gui/ui/*.png` | white UI masks, tinted at runtime |
 | `game/images/proctor/*.png` | PROCTOR: `normal`, `laugh`, `angry` |
 | `game/images/fx/*.png` | slash, speed lines, wipe masks |

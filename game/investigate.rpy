@@ -6,6 +6,8 @@
 ## A room is a list of Spot()s laid over the current scene:
 ##   * a thing:   Spot("board", "Blackboard", rect=(x, y, w, h))
 ##   * a person:  figure_spot("kaede", x, y, "hall")           (bgchars.rpy)
+##                or seated_spot("kaede", "hall"): someone painted into the
+##                background (Kaede at the piano), outlined on hover
 ##   * a door:    Spot("hall", "Auditorium", rect=..., exit=True)
 ##                exits return "go:<id>"; edge="bottom" draws the way out as
 ##                an arrow along the bottom of the screen instead of a door.
@@ -28,7 +30,8 @@ init -2 python:
         """One clickable thing in a room. Static data, safe to keep in saves."""
 
         def __init__(self, id, label, rect=None, img=None, pos=None, zoom=1.0, hint=None, hidden=False,
-                figure=False, pose=0, shade=None, exit=False, edge=None, who=None, locked=False):
+                figure=False, pose=0, shade=None, exit=False, edge=None, who=None, locked=False,
+                art=None, baked=False):
             self.id = id
             self.label = label
             self.rect = rect        ## (x, y, w, h) for an area hotspot
@@ -44,6 +47,8 @@ init -2 python:
             self.edge = edge        ## "bottom": the way back, drawn as an arrow at the screen edge
             self.who = who or [ ]   ## for doors: cast tags in the room behind it
             self.locked = locked    ## for doors: shut (still clickable, for a line about it)
+            self.art = art          ## for figures: this picture instead of their room pose
+            self.baked = baked      ## for figures: already painted into the background
 
     def visible_spots(spots):
         return [s for s in spots if not s.hidden]
@@ -86,7 +91,7 @@ init -2 python:
         """Where the name tag for a hovered spot goes: over a person's head,
         above a door, or beside a thing."""
         if spot.figure:
-            top = spot.pos[1] - int(FIGURE_REF_H * spot.zoom) - 12
+            top = spot.pos[1] - int(figure_height(spot)) - 12
             return (min(max(spot.pos[0], 140), 1140), max(12, top)), (0.5, 1.0 if top > 80 else 0.0)
         if spot.rect is None:
             return (640, 24), (0.5, 0.0)
@@ -174,7 +179,21 @@ screen investigate(spots, seen=(), title=None, sub=None, room=None, show_count=F
     ## The spots ---------------------------------------------------------------
     for s in visible_spots(spots):
 
-        if s.figure:
+        if s.figure and getattr(s, "baked", False):
+            ## Someone painted into the background (Kaede at the piano): their
+            ## cut-out sits exactly on top of them, so hovering outlines them.
+            imagebutton:
+                idle spot_figure(s)
+                hover spot_figure(s, True)
+                pos s.pos anchor (0.5, 1.0)
+                focus_mask True
+                hovered SetScreenVariable("tip", s)
+                unhovered SetScreenVariable("tip", None)
+                hover_sound "audio/sfx_hover.wav"
+                activate_sound "audio/sfx_select.wav"
+                action Return(s.id)
+
+        elif s.figure:
             ## A classmate standing in the room (bgchars.rpy): a soft shadow at
             ## their feet, an outline when hovered.
             add contact_shadow(s) pos s.pos anchor (0.5, 0.5)

@@ -26,9 +26,16 @@
 ## always the size the room says it should be.
 ##
 ## The list of stands is in order of preference: the first person in a room
-## gets the first spot. "fav" gives someone their own spot in a room (Kaede at
-## the piano) and takes the generic spot nearest to it out of use. The hall
-## also has "crowd": two tidy rows in front of the stage for the prologue.
+## gets the first spot. "fav" gives someone their own spot in a room and takes
+## the generic spots that would overlap them out of use. The hall also has
+## "crowd": a row on the stage and a row in front of it, for the prologue.
+##
+## "seated" is for someone painted into a second version of the background
+## (Kaede at the piano: bg hall_kaede). While they're in the room the game
+## shows that version, lays their cut-out exactly over them (seated_spot), so
+## they can be outlined and dimmed like anyone else, keeps the stands that
+## would block them free, and hides the things they're in front of. When you
+## walk up to them, the plain background comes back: they've got up to talk.
 ##
 ## In developer mode, press Shift+P in a room to drag the stand points around
 ## and print the new list (see stand_editor below).
@@ -103,10 +110,16 @@ init -1 python:
         x, y, h = _pt(p)
         return (x, y, room, h)
 
-    def place_people(room, tags):
-        """[(tag, x, y, h)] for everyone in a room, back to front."""
+    def place_people(room, tags, avoid=()):
+        """[(tag, x, y, h)] for everyone in a room, back to front. Stands whose
+        person would cover a box in `avoid` (x0, y0, x1, y1) aren't used."""
         lay = room_layout(room)
         free = [_pt(p) for p in lay.get("stands", [ ])]
+        for x0, y0, x1, y1 in avoid:
+            for p in list(free):
+                ph = stand_height(p[1], room, p[2])
+                if p[0] + 0.23 * ph > x0 and p[0] - 0.23 * ph < x1 and p[1] - ph < y1 and p[1] > y0:
+                    free.remove(p)
         favs = lay.get("fav", { })
         placed = [ ]
         rest = [ ]
@@ -155,7 +168,7 @@ init -1 python:
 
     def figure_art(spot):
         """A figure spot's picture at its zoom, before any hover effect."""
-        d = room_figure(spot.img, spot.pose)
+        d = getattr(spot, "art", None) or room_figure(spot.img, spot.pose)
         shade = getattr(spot, "shade", None)
         if shade:
             d = Transform(d, matrixcolor=solid(shade))
@@ -168,6 +181,29 @@ init -1 python:
         for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (-0.7, -0.7), (0.7, -0.7), (-0.7, 0.7), (0.7, 0.7)):
             ring.append(Transform(flat, xoffset=int(round(dx * width)), yoffset=int(round(dy * width))))
         return Fixed(*(ring + [Transform(d, matrixcolor=BrightnessMatrix(0.08))]), fit_first=True)
+
+    def figure_height(spot):
+        """How tall a figure spot is on screen."""
+        art = getattr(spot, "art", None)
+        if art:
+            return renpy.image_size(art)[1] * spot.zoom
+        return FIGURE_REF_H * spot.zoom
+
+    def seated_in(room):
+        """{tag: {"bg", "art", "pos", "covers"}} for a room (see the top)."""
+        return room_layout(room).get("seated", { }) if room else { }
+
+    def seated_spot(tag, room):
+        s = seated_in(room)[tag]
+        return Spot(tag, CAST_BY_TAG[tag].name, img=tag, pos=tuple(s["pos"]), zoom=1.0,
+            figure=True, art=s["art"], baked=True)
+
+    def seated_box(tag, room):
+        """(x0, y0, x1, y1) of a seated person on screen."""
+        s = seated_in(room)[tag]
+        w, h = renpy.image_size(s["art"])
+        x, y = s["pos"]
+        return (x - w / 2.0, y - h, x + w / 2.0, y)
 
     def contact_shadow(spot):
         h = FIGURE_REF_H * spot.zoom
@@ -192,7 +228,8 @@ init -1 python:
         for s in spots:
             if not getattr(s, "figure", False) or s.id == exclude:
                 continue
-            parts.append(Transform(contact_shadow(s), pos=s.pos, anchor=(0.5, 0.5)))
+            if not getattr(s, "baked", False):
+                parts.append(Transform(contact_shadow(s), pos=s.pos, anchor=(0.5, 0.5)))
             fig = figure_art(s)
             if dim:
                 fig = Transform(fig, matrixcolor=BrightnessMatrix(-dim) * SaturationMatrix(1.0 - dim))

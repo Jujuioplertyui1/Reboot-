@@ -19,9 +19,12 @@ Rooms: lobby (the ground-floor hall every door leads off), classroom, hall
 
 Usage:  python3 tools/make_bgs.py [room ...]     (needs Pillow + numpy)
 
-Swapping in real art: keep the file name and size. If the new picture moves
-things around, edit the matching room function's numbers and re-run, or move
-the rectangles by hand in layout.json.
+Painted rooms: a room listed in PAINTED (near the bottom) uses a real
+painting from art/source/bg/ instead of being drawn here, scaled to 1280x720,
+with its layout measured on the painting by hand. The auditorium is one: the
+piano room, plus a second version with Kaede at the piano (bg hall_kaede) that
+the game swaps in whenever she's there. To add another painting, put it in
+art/source/bg/ and give it an entry in PAINTED.
 """
 import json
 import math
@@ -1440,10 +1443,88 @@ def room_gate():
     LAYOUT["gate"] = {"horizon": 640, "k": 1.0, "stands": [], "spots": {}, "exits": {}, "fav": {}}
 
 
+# ---------------------------------------------------------------------------
+# painted rooms
+# ---------------------------------------------------------------------------
+#
+# Real art for a room. "source" is scaled to 1280x720 (after cropping to
+# "canvas", if given) and saved as images/bg/<room>.png; each "variants" entry
+# makes another background the same way. "layout" is what layout.json gets
+# for the room, measured on the painting in game pixels:
+#   horizon, k        people on the floor: height on screen = k * (y - horizon).
+#                     Read off the painting: the aisle carpet's edges meet at
+#                     the horizon, and its width fixes k.
+#   stands            where people stand in Free Time, best first. [x, y, h]
+#                     is someone up on the stage, h tall.
+#   crowd             the prologue's fifteen: eight on the stage, seven on the
+#                     floor in the gaps between them (script.rpy CROWD_ORDER).
+#   fav               someone's own spot (Kaede, standing at the keyboard).
+#   seated            people painted into a variant: when they're in the room
+#                     the game shows that variant instead, puts the cut-out
+#                     ("art", from tools/cut_from_scene.py) exactly on top of
+#                     them so they can be hovered and dimmed, and hides the
+#                     things they'd be in front of ("covers").
+
+PAINTED = {
+    "hall": {
+        "source": "art/source/bg/piano_room.png",
+        "variants": {
+            "hall_kaede": ("art/source/bg/piano_room_kaede.png", (0, 4, 1920, 1084)),
+        },
+        "layout": {
+            "horizon": 242,
+            "k": 1.05,
+            "spots": {
+                "piano": [86, 148, 274, 214],
+                "screen": [432, 0, 426, 165],
+            },
+            "exits": {
+                "back": {"rect": [440, 630, 400, 90], "label": "GROUND FLOOR", "edge": "bottom"},
+            },
+            ## Floor either side of the carpet first; the left third of the
+            ## floor stays clear so nobody stands in front of the piano. A
+            ## fifth person goes up on the stage, by the podium.
+            "stands": [[770, 540], [520, 520], [1000, 530], [1170, 575], [640, 356, 192]],
+            "crowd": [[150, 355, 192], [290, 355, 192], [430, 355, 192], [560, 355, 192],
+                      [720, 355, 192], [850, 355, 192], [990, 355, 192], [1130, 355, 192],
+                      [220, 505], [360, 505], [495, 505], [640, 505], [785, 505], [920, 505],
+                      [1060, 505]],
+            "fav": {"kaede": [300, 356, 194]},
+            "seated": {
+                "kaede": {"bg": "hall_kaede", "art": "images/characters/kaede/kaede_piano.png",
+                          "pos": [357, 374], "covers": ["piano"]},
+            },
+        },
+    },
+}
+
+
+def painted_room(name):
+    spec = PAINTED[name]
+
+    def scaled(src, canvas=None):
+        im = Image.open(os.path.join(ROOT, src)).convert("RGB")
+        if canvas:
+            im = im.crop(canvas)
+        return im.resize((W, H), Image.LANCZOS)
+
+    save("images/bg/%s.png" % name, scaled(spec["source"]))
+    for var, (src, canvas) in spec.get("variants", { }).items():
+        save("images/bg/%s.png" % var, scaled(src, canvas))
+    LAYOUT[name] = json.loads(json.dumps(spec["layout"]))
+
+
+def room(name, generated):
+    """The painting if it's there, otherwise the generated room."""
+    if name in PAINTED and os.path.exists(os.path.join(ROOT, PAINTED[name]["source"])):
+        return lambda: painted_room(name)
+    return generated
+
+
 ROOMS = {
     "lobby": room_lobby,
     "classroom": room_classroom,
-    "hall": room_hall,
+    "hall": room("hall", room_hall),
     "dorm": room_dorm,
     "cafeteria": room_cafeteria,
     "library": room_library,

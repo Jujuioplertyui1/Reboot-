@@ -31,7 +31,10 @@ How the cut works: the background colour is read from the image border.
 Background-coloured pixels connected to the border are removed, then
 background-coloured gaps that are fully enclosed by line art (between an arm
 and the body, between the legs) are removed too. Edge pixels are un-mixed from
-the background colour so there's no coloured fringe around the outline.
+the background colour so there's no coloured fringe around the outline. On a
+light background, the soft pixels just outside the outline are re-mixed
+against the outline itself, so pale hair or clothes don't leave a white rim
+that shows up in dark rooms.
 
 Options
     --preview FILE    also save a before/after check image
@@ -40,6 +43,18 @@ Options
                       background's own noise (usually 10-14).
     --no-holes        don't remove enclosed gaps
     --height N        override the figure height in pixels after scaling
+    --crop L,T,R,B    use only this box of the source (pixels). For a grey
+                      strip or frame along an edge, e.g. --crop 0,0,347,896
+    --blank L,T,R,B   paint a box with the background colour before cutting
+                      (a shadow in a corner, a watermark). Can be repeated.
+    --clear-floor     remove a floor shadow or reflection under the feet:
+                      in the bottom part of the figure, everything below each
+                      column's lowest line-art pixel counts as background
+    --no-defringe     keep the soft pixels outside the outline as they are
+    --feather N       fade the figure out over N source pixels wherever it
+                      runs off the left, top or right edge of the source (a
+                      braid cut off by the frame), instead of a hard straight
+                      line
 
 Needs Pillow and numpy (pip install pillow numpy).
 """
@@ -80,6 +95,17 @@ def shift(a, dy, dx, fill=False):
     ys, yd = (slice(0, h - dy), slice(dy, h)) if dy >= 0 else (slice(-dy, h), slice(0, h + dy))
     xs, xd = (slice(0, w - dx), slice(dx, w)) if dx >= 0 else (slice(-dx, w), slice(0, w + dx))
     out[yd, xd] = a[ys, xs]
+    return out
+
+
+LUMA = np.array([0.299, 0.587, 0.114])
+
+
+def dilate4(mask):
+    """Grow a mask by one pixel, 4-connected (can't slip through a diagonal line)."""
+    out = mask.copy()
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        out |= shift(mask, dy, dx)
     return out
 
 
@@ -172,7 +198,7 @@ def components(mask):
 
 ## The cut ----------------------------------------------------------------------
 
-def cut(rgb, tolerance=None, holes=True, report=print):
+def cut(rgb, tolerance=None, holes=True, report=print, defringe_edges=True):
     """Returns (alpha 0..1, decontaminated rgb, info)."""
     h, w, _ = rgb.shape
     border = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
@@ -248,11 +274,52 @@ def cut(rgb, tolerance=None, holes=True, report=print):
     col = np.where((a > 0.2)[:, None], un, F)
     col = np.where((a >= 0.98)[:, None], P, col)
     out[band] = col
+
+    rim = defringe(rgb, fg, bg, local_bg, alpha, out, bg_color) if defringe_edges else 0
     out[bg] = 0
 
     info = dict(bg=bg_color.round(1).tolist(), noise=round(noise, 2), tolerance=round(tolerance, 1),
-                holes=removed_holes)
+                holes=removed_holes, rim=rim)
     return alpha, out, info
+
+
+def defringe(rgb, fg, bg, local_bg, alpha, out, bg_color, steps=2, ink_luma=135):
+    """The soft pixels between the background and the outline are a blend of
+    the two. Un-mixing them against the figure's inside colour fails when that
+    colour is about as pale as the background (white-ish hair on white): they
+    stay solid and show as a light rim on a dark room. Here every pixel the
+    background can reach without crossing the outline (4-connected, at most
+    `steps` pixels deep) is re-mixed against the nearest outline colour. That
+    includes fine flyaway hairs, which are only a pixel wide: with no outline
+    close by they take the outline colour from further off, or the figure's
+    usual outline colour.
+    Only for light backgrounds; changes alpha and out in place. Returns the
+    number of pixels changed."""
+    if float(bg_color @ LUMA) < 150:
+        return 0
+    ink = fg & ((rgb @ LUMA) < ink_luma)
+    if not ink.any():
+        return 0
+    outside = bg.copy()
+    for _ in range(steps):
+        outside |= dilate4(outside) & fg & ~ink
+    rim = outside & fg
+    if not rim.any():
+        return 0
+    near, cnt = box_mean(rgb, ink, 2)
+    far, cnt_far = box_mean(rgb, ink, 6)
+    ink_col = np.where((cnt > 0)[..., None], near,
+                       np.where((cnt_far > 0)[..., None], far, np.median(rgb[ink], 0)))
+    P, B, F = rgb[rim], local_bg[rim], ink_col[rim]
+    fb = F - B
+    denom = (fb ** 2).sum(1)
+    a = np.clip(((P - B) * fb).sum(1) / np.maximum(denom, 1e-6), 0.0, 1.0)
+    ok = denom > 40 ** 2
+    idx = np.nonzero(rim)
+    keep = alpha[idx]
+    alpha[idx] = np.where(ok, np.minimum(keep, a), keep)
+    out[idx] = np.where(ok[:, None], F, out[idx])
+    return int(ok.sum())
 
 
 def head_center_x(alpha, top, bottom):
@@ -326,6 +393,44 @@ def preview(src, out, path):
     sheet.convert("RGB").save(path)
 
 
+def parse_box(text):
+    box = tuple(int(v) for v in text.split(","))
+    if len(box) != 4:
+        raise argparse.ArgumentTypeError("a box is L,T,R,B")
+    return box
+
+
+def feather_edges(alpha, n):
+    """Fade alpha to 0 over n pixels towards the left, top and right edges,
+    on the edges the figure actually touches (the bottom is left alone: feet,
+    or the knee cut of a talk sprite)."""
+    h, w = alpha.shape
+    ramp = np.clip(np.arange(max(h, w)) / float(n), 0.0, 1.0)
+    out = alpha.copy()
+    if (alpha[:, 0] > 0.03).any():
+        out *= ramp[:w][None, :]
+    if (alpha[:, -1] > 0.03).any():
+        out *= ramp[:w][::-1][None, :]
+    if (alpha[0] > 0.03).any():
+        out *= ramp[:h][:, None]
+    return out
+
+
+def clear_floor(rgb, bg_color, start=0.88, dark=70):
+    """Everything below the lowest line-art pixel of each column, in the
+    bottom (1 - start) of the image, becomes background. Line art closes the
+    bottom of every shoe, so what's under it is shadow or reflection."""
+    h = rgb.shape[0]
+    y0 = int(h * start)
+    luma = rgb[y0:] @ np.array([0.299, 0.587, 0.114])
+    out = rgb.copy()
+    for x in range(rgb.shape[1]):
+        ys = np.nonzero(luma[:, x] < dark)[0]
+        top = y0 + (ys.max() + 3 if len(ys) else 0)
+        out[top:, x] = bg_color
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("source")
@@ -335,6 +440,11 @@ def main(argv=None):
     ap.add_argument("--tolerance", type=float)
     ap.add_argument("--no-holes", action="store_true")
     ap.add_argument("--height", type=int)
+    ap.add_argument("--crop", type=parse_box)
+    ap.add_argument("--blank", type=parse_box, action="append", default=[ ])
+    ap.add_argument("--clear-floor", action="store_true")
+    ap.add_argument("--no-defringe", action="store_true")
+    ap.add_argument("--feather", type=int)
     ap.add_argument("--no-copy", action="store_true", help="don't copy the source into art/source/")
     args = ap.parse_args(argv)
 
@@ -343,8 +453,20 @@ def main(argv=None):
     kind = "bg" if expr.startswith("bg") else "talk"
 
     src = Image.open(args.source)
+    if args.crop:
+        src = src.crop(args.crop)
     rgb = np.asarray(src.convert("RGB")).astype(np.float64)
-    alpha, clean, info = cut(rgb, args.tolerance, not args.no_holes)
+    if args.blank or args.clear_floor:
+        border = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
+        bg_color = np.median(border, 0)
+        for l, t, r, b in args.blank:
+            rgb[t:b, l:r] = bg_color
+        if args.clear_floor:
+            rgb = clear_floor(rgb, bg_color)
+        src = Image.fromarray(rgb.round().astype(np.uint8), "RGB")
+    alpha, clean, info = cut(rgb, args.tolerance, not args.no_holes, defringe_edges=not args.no_defringe)
+    if args.feather:
+        alpha = feather_edges(alpha, args.feather)
     out = frame(alpha, clean, kind, args.height)
 
     dest_dir = os.path.join(CHAR_DIR, tag)
@@ -357,13 +479,39 @@ def main(argv=None):
         keep = os.path.join(SRC_DIR, "{}_{}{}".format(tag, expr, os.path.splitext(args.source)[1].lower() or ".png"))
         if os.path.abspath(keep) != os.path.abspath(args.source):
             shutil.copyfile(args.source, keep)
+        ## Remember the options, so the cut can be redone from art/source/.
+        opts = [ ]
+        if args.crop:
+            opts.append("--crop " + ",".join(map(str, args.crop)))
+        for box in args.blank:
+            opts.append("--blank " + ",".join(map(str, box)))
+        if args.clear_floor:
+            opts.append("--clear-floor")
+        if args.tolerance is not None:
+            opts.append("--tolerance {:g}".format(args.tolerance))
+        if args.no_holes:
+            opts.append("--no-holes")
+        if args.no_defringe:
+            opts.append("--no-defringe")
+        if args.feather:
+            opts.append("--feather {}".format(args.feather))
+        if args.height:
+            opts.append("--height {}".format(args.height))
+        log = os.path.join(SRC_DIR, "cuts.txt")
+        lines = [ ]
+        if os.path.exists(log):
+            with open(log) as f:
+                lines = [l for l in f.read().splitlines() if l and not l.startswith("python3 tools/cutout.py art/source/{} ".format(os.path.basename(keep)))]
+        lines.append(" ".join(["python3 tools/cutout.py", os.path.relpath(keep, ROOT), tag, expr] + opts))
+        with open(log, "w") as f:
+            f.write("\n".join(sorted(lines)) + "\n")
 
     if args.preview:
         preview(src, out, args.preview)
 
-    print("{} -> {}  {}x{}  background {}  noise {}  tolerance {}  gaps removed {}".format(
+    print("{} -> {}  {}x{}  background {}  noise {}  tolerance {}  gaps removed {}  rim pixels {}".format(
         os.path.basename(args.source), os.path.relpath(dest, ROOT), out.width, out.height,
-        info["bg"], info["noise"], info["tolerance"], info["holes"]))
+        info["bg"], info["noise"], info["tolerance"], info["holes"], info["rim"]))
 
 
 if __name__ == "__main__":

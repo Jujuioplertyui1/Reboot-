@@ -62,11 +62,12 @@ define CLASSROOM_SPOTS = room_things("classroom", {
     "desk": _("Your desk"),
 })
 
-## The fifteen classmates in the Auditorium, in two rows in front of the stage
-## (the hall's "crowd" points). Back row first, left to right.
+## The fifteen classmates in the Auditorium (the hall's "crowd" points): eight
+## up on the stage, Kaede at the piano, then seven on the floor in front of it,
+## standing in the gaps. Left to right.
 define CROWD_ORDER = [
-    "leon", "sayaka", "mondo", "kyoko", "ibuki", "hajime", "sonia", "toko",
-    "miu", "makoto", "kaede", "fuyuhiko", "chiaki", "shuichi", "maki",
+    "ibuki", "kaede", "leon", "sayaka", "miu", "sonia", "mondo", "fuyuhiko",
+    "toko", "maki", "kyoko", "makoto", "hajime", "chiaki", "shuichi",
 ]
 
 ## People you haven't met yet are silhouettes until you say hello.
@@ -315,7 +316,7 @@ label prologue_hall:
 
     "Red curtains, a stage, a grand piano pushed off to one side."
 
-    "And people. More than a dozen of them, standing around in the aisle like they'd been dropped there."
+    "And people. More than a dozen of them, up on the stage and down in the aisle, standing around like they'd been dropped there."
 
     ## --- Mika -----------------------------------------------------------------
     show mika at slide_in_left(0.15)

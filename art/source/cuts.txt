@@ -1,0 +1,13 @@
+python3 tools/calm_face.py art/source/maki_blush.png art/source/maki_neutral.png --face 342,138,470,200 --keep 376,130,19,12 --keep 441,136,18,12 --keep 406,176,13,5 --drop 373,167,4,6 --drop 416,129.5,2,2.5 --drop 399.5,202.5,2,1.8 --drop 377,221,3,3 --drop 251,545,4,17 --drop 306,640,5,14 --drop 313,666,4,12
+python3 tools/cut_from_scene.py art/source/bg/piano_room_kaede.png kaede piano --roi 430,290,650,575 --canvas 0,4,1920,1084 --size 1280x720 --bg 430,418,502,431 --bg 430,431,542,443 --bg 430,290,485,418 --bg 570,495,642,575 --bg 570,481,645,552 --bg 542,485,570,552 --bg 617,320,650,495 --fg 580,335,6 --fg 602,352,5 --fg 560,350,4 --fg 570,390,8 --fg 595,400,6 --fg 542,418,4 --fg 580,450,6 --fg 615,460,5 --fg 530,495,5 --fg 518,512,4 --fg 500,538,5 --fg 525,545,4
+python3 tools/cutout.py art/source/kaede_bg.png kaede bg
+python3 tools/cutout.py art/source/kaede_blush.png kaede blush
+python3 tools/cutout.py art/source/kaede_neutral.png kaede neutral
+python3 tools/cutout.py art/source/kaede_sad.png kaede sad --crop 0,1,768,1280
+python3 tools/cutout.py art/source/kyoko_bg.png kyoko bg --blank 500,0,576,26 --clear-floor --feather 20
+python3 tools/cutout.py art/source/kyoko_blush.png kyoko blush --crop 0,0,347,896
+python3 tools/cutout.py art/source/kyoko_neutral.png kyoko neutral --blank 500,0,576,26 --clear-floor --feather 20
+python3 tools/cutout.py art/source/kyoko_smug.png kyoko smug --crop 0,0,347,896
+python3 tools/cutout.py art/source/maki_bg.png maki bg
+python3 tools/cutout.py art/source/maki_blush.png maki blush
+python3 tools/cutout.py art/source/maki_neutral.png maki neutral

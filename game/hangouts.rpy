@@ -24,7 +24,7 @@ label ft_maki_1:
     show maki sad as ft_partner
     maki "Nobody's making them eat their vegetables right now. Kenta's probably living on rice crackers."
     h "You miss them."
-    show maki angry as ft_partner
+    show maki blush as ft_partner
     maki "Say that to anyone and you won't enjoy what happens next."
     thought "She didn't say I was wrong."
     return
@@ -226,8 +226,10 @@ label ft_kyoko_1:
 label ft_kyoko_2:
     kyoko "I've been thinking about you."
     h "...Oh."
+    show kyoko blush as ft_partner
+    kyoko "Your file. I meant your file."
     show kyoko neutral as ft_partner
-    kyoko "About your file. Every other one is complete. Birthday, records, family. Yours is complete too, except for one line."
+    kyoko "Every other one is complete. Birthday, records, family. Yours is complete too, except for one line."
     kyoko "That line was redacted by hand. People only spend that kind of effort on something that matters."
     h "So what am I?"
     show kyoko smug as ft_partner

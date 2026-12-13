@@ -47,6 +47,7 @@ default persistent.fx_flash = True
 image bg gate = "images/bg/gate.png"
 image bg classroom = "images/bg/classroom.png"
 image bg hall = "images/bg/hall.png"
+image bg hall_kaede = "images/bg/hall_kaede.png"      ## the auditorium with Kaede at the piano
 image bg card = "images/bg/card.png"
 image bg dorm = "images/bg/dorm.png"
 image bg lobby = "images/bg/lobby.png"

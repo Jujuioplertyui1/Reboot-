@@ -4,9 +4,9 @@
 ## (Free Time puts her there, so you find her where her next scene happens),
 ## plus small beats in Chapter 1's story that change with your bond:
 ##
-##   1  Auditorium  "Air Piano"      the padlocked piano; stage fright
+##   1  Auditorium  "Air Piano"      the muted piano (felt in the strings); stage fright
 ##   2  Garden      "Buddy System"   her colour-coded plan to keep everyone safe
-##   3  Auditorium  "The Tuner"      the padlock's gone; someone tuned it overnight
+##   3  Auditorium  "The Tuner"      the felt's gone; someone tuned it overnight
 ##   4  Garden      "Count Me In"    she's scared she'll be first to stop believing
 ##   5  Auditorium  "Roll Call"      the piece she wrote: nineteen notes, one each
 ##
@@ -14,11 +14,13 @@
 ##   kaede_morning_2                 (Day 2 meeting)
 ##   kaede_after_motive              (Chapter 1 ending)
 ##
-## Art: kaede neutral (idle), kaede blush (embarrassed), kaede figure (room
-## pose). Lines are tagged with the face they *should* have (sad, worried...);
-## until that art exists, sprites.rpy shows the closest one she has.
-## Where she stands: her "fav" spot in the hall's layout (on stage, at the piano
-## bench), so her room figure always lines up with the piano in bg hall.
+## Art: kaede neutral (idle), blush (embarrassed), sad (disappointed; also
+## used for "worried"), kaede figure (room pose), and bg hall_kaede: the
+## auditorium with her at the piano. Lines are tagged with the face they
+## *should* have; sprites.rpy shows the closest one she has.
+## In Free Time she sits at the piano whenever she's in the auditorium (the
+## hall's "seated" entry in layout.json). Walking up to her, she gets up, so
+## talk scenes use the plain bg hall; bg hall_kaede comes back when she plays.
 ## Music: audio/roll_call*.ogg and audio/piano_a4*.ogg, played on a real
 ## sampled grand (tools/make_audio.py).
 
@@ -53,13 +55,14 @@ label ftgreet_kaede:
     $ kaede_lvl = bond("kaede")
 
     if kaede_lvl == 0:
-        ## She hasn't noticed you yet: still on stage at the piano.
-        show kaede figure as ft_partner at stand(*fav_stand("kaede", "hall"))
-        with quick_dissolve
+        ## She hasn't noticed you yet: still at the piano (bg hall_kaede).
         kaede "{i}Hm hm hmm... hm hm, hmmm...{/i} {font=DejaVuSans.ttf}♪{/font}"
-        thought "Kaede, alone on the stage, eyes shut. Her fingers were running over the closed lid of the piano."
+        thought "Kaede, alone on the stage, playing a piano that didn't make a sound. Smiling out at the empty seats like they were full."
         return
 
+    ## She gets up from the piano, if she's at it, and comes over.
+    scene expression room_bg(ft_loc, exclude="kaede")
+    show expression room_people(room_spots(ft_loc), exclude="kaede", dim=0.25) as room_people
     show kaede neutral as ft_partner at pop_in(0.5)
     with quick_dissolve
 
@@ -80,15 +83,16 @@ label ftgreet_kaede:
 ## 1. Air Piano (Auditorium) ----------------------------------------------------------
 
 label ft_kaede_1:
-    show kaede figure as ft_partner at stand(*fav_stand("kaede", "hall"))
+    scene bg hall_kaede
     with quick_dissolve
 
-    "A padlock the size of my fist hung through the piano's lid."
-    "Kaede was playing anyway. Both hands on the closed lid, fingers moving, humming every note under her breath."
+    "Somebody had threaded strips of grey felt through every string in the piano. The keys went down with a dull wooden {i}thock{/i}, and that was all."
+    "Kaede was playing it anyway. Both hands moving, humming every note under her breath."
 
     h "...Is that Debussy?"
 
     play sound sfx_select
+    scene bg hall
     show kaede blush as ft_partner at pop_in(0.5)
     with hpunch
     kaede "Gah! [player_name]! How long have you been there?!"
@@ -96,17 +100,17 @@ label ft_kaede_1:
     kaede "Debussy doesn't {i}have{/i} verses!"
     kaede "...You heard the humming."
     h "Pretty sure the whole building heard the humming."
-    kaede "Perfect. Great. The Ultimate Pianist, caught playing a coffee table."
+    kaede "Perfect. Great. The Ultimate Pianist, caught giving a recital on a piano with no sound."
 
     show kaede neutral as ft_partner
-    "She knocked on the lid. Somewhere inside, the strings hummed back."
-    kaede "I asked for the key. He said instruments are for clubs, and clubs are for students who've earned them."
+    "She reached back and pressed a key without looking. {i}Thock.{/i}"
+    kaede "I asked him to take the felt out. He said instruments are for clubs, and clubs are for students who've earned them."
     kaede "Then he laughed for fifty-eight seconds. I timed it."
-    h "So you practise on the lid."
+    h "So you play it silent."
 
     show kaede happy as ft_partner
     kaede "Every day since I was four. If I skip one, my hands get itchy. Like they're waiting for a cue."
-    kaede "And while I'm playing, I'm not thinking about the cameras. Or the door. Or any of it."
+    kaede "I can hear it in my head anyway. And while I'm playing, I'm not thinking about the cameras. Or the door. Or any of it."
 
     show kaede neutral as ft_partner
     kaede "First time I played this piece for an audience, I was eight. I threw up in a potted plant in the wings."
@@ -183,8 +187,8 @@ label ft_kaede_2:
 ## 3. The Tuner (Auditorium) ---------------------------------------------------------
 
 label ft_kaede_3:
-    "The padlock was gone."
-    "The lid was propped open, and on the music stand sat a sheet of pink paper folded into a heart."
+    "The felt was gone. Every strip pulled out of the strings and stacked in a neat pile on the end of the bench."
+    "On the music stand sat a sheet of pink paper folded into a heart."
 
     show kaede neutral as ft_partner
     kaede "Don't touch it. Read it if you want. Don't touch the piano."
@@ -194,11 +198,11 @@ label ft_kaede_3:
     "Big loopy handwriting. A grown-up doing an impression of a kid."
     hide screen writing with quick_dissolve
 
-    h "He unlocked it for you."
+    h "He took the felt out for you."
     show kaede angry as ft_partner
     kaede "He wants me to play. So everyone hears the pianist doing exactly what she's told."
     kaede "So I'm not."
-    h "How long have you been standing here?"
+    h "How long have you been sitting up here not playing it?"
     show kaede blush as ft_partner
     kaede "An hour. Maybe two. It's a protest. Protests are meant to be boring."
 
@@ -218,20 +222,20 @@ label ft_kaede_3:
     show kaede neutral as ft_partner
     kaede "Then who for?"
     h "You. Me. Anybody listening who isn't him."
-    "She looked at the keys. At me. Then she sat down."
+    "She looked at the keys. At me. Then she sat back down at the bench."
     kaede "...One thing. Short. If he claps over the speakers, I'm stopping."
 
+    scene bg hall_kaede
+    with dissolve
     play music roll_call_fragment noloop fadeout 1.5
     "A few bars. Soft, careful, a little sad."
     "Then it stopped in the middle of a phrase, like a question left hanging."
 
     h "That wasn't Debussy."
-    show kaede blush as ft_partner
     kaede "No. It's mine. I started it the first night here, when I couldn't sleep."
     kaede "I don't know how it ends yet."
     h "It sounded good. Even without one."
     kaede "Stop. I'll get weird about it."
-    show kaede happy as ft_partner
     kaede "...First thing I've played for anyone in this place. I'm glad it was you and not him."
 
     "The speakers stayed silent the whole time. Somehow that was worse than clapping."
@@ -299,7 +303,6 @@ label ft_kaede_5:
     show kaede blush as ft_partner
     kaede "A very exclusive one. Audience of one. Hold your applause until the end. Actually hold it forever, I'll die."
 
-    "She sat at the piano, cracked her knuckles, and didn't play."
     show kaede neutral as ft_partner
     kaede "I finished it. The thing from before. I worked out how it ends."
     kaede "I have to explain it first, though, or it's just a tune."
@@ -311,8 +314,9 @@ label ft_kaede_5:
     kaede "And it only works if they're all there. Take one out, any one, and it doesn't resolve. It just hangs."
     kaede "I spent hours trying to make it work with eighteen. It won't."
 
-    show kaede neutral as ft_partner
-    "She put her hands on the keys."
+    scene bg hall_kaede
+    with dissolve
+    "She sat down at the piano, cracked her knuckles, and put her hands on the keys."
     kaede "It's called \"Roll Call.\""
 
     play music roll_call noloop fadeout 1.5
@@ -323,20 +327,16 @@ label ft_kaede_5:
 
     "Neither of us moved."
     h "That last note."
-    show kaede blush as ft_partner
     kaede "...Yeah. That one's yours."
     kaede "It took forever. Everything I put there sounded wrong. Too bright, too sad, too much like somebody else."
     kaede "Then I stopped trying to guess your talent and just thought about you on the edge of that fountain, counting me in."
-    show kaede happy as ft_partner
     kaede "And there it was."
     h "I'm the note that makes it resolve."
     kaede "Don't let it go to your head. It's a very small note."
 
-    show kaede neutral as ft_partner
     kaede "Whatever that black bar's hiding, I don't care. You're the last note. That's what I know about you."
     kaede "So you're getting out of here. All of us are. Otherwise the song doesn't work."
     h "Then all nineteen of us had better make it."
-    show kaede happy as ft_partner
     kaede "Roll call, every morning. I'm not skipping a single name."
 
     play sound roll_call_last

@@ -167,12 +167,35 @@ init -1 python:
                 where[other].append(tag)
         return where
 
+    def room_seated(loc_id):
+        """Who's here painted into the room's other background (Kaede at the
+        piano), in a fixed order."""
+        here = store.ft_where.get(loc_id, [ ])
+        return [t for t in sorted(seated_in(loc_id)) if t in here]
+
+    def room_bg(loc_id, exclude=None):
+        """The background for a free-time room: the version with Kaede at the
+        piano while she's there, unless she's the one you're talking to (she
+        gets up)."""
+        for t in room_seated(loc_id):
+            if t != exclude:
+                return "bg " + seated_in(loc_id)[t]["bg"]
+        return FT_LOC[loc_id].bg
+
     def room_spots(loc_id, people=True):
         """A free-time room: its objects, the people in it, and the way out."""
         loc = FT_LOC[loc_id]
-        spots = [Spot(pid, name, rect=room_rect(loc_id, sid)) for sid, name, pid in loc.props]
+        seated = room_seated(loc_id) if people else [ ]
+        covered = set()
+        for t in seated:
+            covered.update(seated_in(loc_id)[t].get("covers", [ ]))
+        spots = [Spot(pid, name, rect=room_rect(loc_id, sid)) for sid, name, pid in loc.props if sid not in covered]
         if people:
-            for tag, x, y, h in place_people(loc_id, store.ft_where.get(loc_id, [ ])):
+            for t in seated:
+                spots.append(seated_spot(t, loc_id))
+            standing = [t for t in store.ft_where.get(loc_id, [ ]) if t not in seated]
+            avoid = [seated_box(t, loc_id) for t in seated]
+            for tag, x, y, h in place_people(loc_id, standing, avoid=avoid):
                 spots.append(figure_spot(tag, x, y, loc_id, h=h, pose=figure_pose(tag, store.ft_day)))
         return spots + room_exits(loc_id)
 
@@ -238,12 +261,12 @@ label ft_lobby:
         jump ft_dorm
 
     $ ft_loc = _return[3:]
-    scene expression FT_LOC[ft_loc].bg with quick_dissolve
+    scene expression room_bg(ft_loc) with quick_dissolve
 
 label freetime_room:
 
     $ ft_here = FT_LOC[ft_loc]
-    scene expression ft_here.bg
+    scene expression room_bg(ft_loc)
 
     window hide
     call screen investigate(room_spots(ft_loc), title=ft_here.name, sub=ft_time_line(), room=ft_loc)
@@ -303,10 +326,13 @@ label ft_dorm:
 label ft_approach(tag):
 
     $ ft_people = room_spots(ft_loc)
-    show expression room_people(ft_people, exclude=tag, dim=0.25) as room_people
     if renpy.has_label("ftgreet_" + tag):
+        ## The greeting stages itself (it may keep them where they are).
+        show expression room_people(ft_people, exclude=tag, dim=0.25) as room_people
         call expression "ftgreet_" + tag
     else:
+        scene expression room_bg(ft_loc, exclude=tag)
+        show expression room_people(ft_people, exclude=tag, dim=0.25) as room_people
         show expression tag as ft_partner at pop_in(0.5)
         with quick_dissolve
         $ renpy.say(char_of(tag), ft_greeting(tag))
@@ -316,8 +342,8 @@ label ft_approach(tag):
     if _return:
         return True
 
-    hide ft_partner
-    hide room_people
+    ## Not now: everyone back as they were.
+    scene expression room_bg(ft_loc)
     with quick_dissolve
     return False
 
@@ -345,12 +371,12 @@ label ft_hangout(tag):
 
 ## One line, for when you've seen everything with someone this chapter.
 label ft_chat(tag):
+    scene expression room_bg(ft_loc, exclude=tag)
     show expression room_people(room_spots(ft_loc), exclude=tag, dim=0.25) as room_people
     show expression tag as ft_partner at pop_in(0.5)
     with quick_dissolve
     $ renpy.say(char_of(tag), ft_chat_line(tag))
-    hide ft_partner
-    hide room_people
+    scene expression room_bg(ft_loc)
     with quick_dissolve
     return
 
@@ -421,13 +447,14 @@ label ftobj_hall:
 ## The grand piano changes as Kaede's route goes on (route_kaede.rpy).
 label ftobj_hall_piano:
     if bond("kaede") < 3:
-        "A concert grand, black enough to see my face in. A padlock the size of my fist hangs through the lid."
+        "A concert grand, black enough to see my face in, lid propped wide. Inside, strips of grey felt are woven through every string."
+        "I pressed a key. {i}Thock.{/i} Wood on felt, and nothing else."
         if bond("kaede") >= 1:
-            thought "Fingerprints along the lid. Two neat rows, right where someone would rest their hands to play."
+            thought "The felt over middle C is worn shiny. Somebody's been playing it anyway."
         else:
-            thought "Who padlocks a piano?"
+            thought "Who goes to the trouble of muting a piano?"
     else:
-        "No padlock now. The lid is propped open, like the piano's waiting for someone."
+        "The felt's gone. Every strip pulled out and stacked on the end of the bench."
         "I pressed one key. Gently."
         play sound piano_a4_soft
         thought "An A. In tune. Somebody's been tuning it at night, and I'd rather not know who."
